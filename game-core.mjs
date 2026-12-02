@@ -1,0 +1,217 @@
+export const STORAGE_KEY = "xuanbao-ice-sanguo-v1";
+
+export const BUILDINGS = {
+  hall: { name: "冰纹议事厅", englishName: "Ice Hall", kind: "landmark", cost: 0, limit: 1, description: "瑄宝的小城，从这里开始。" },
+  home: { name: "民居", englishName: "Home", kind: "landmark", cost: 0, limit: 1, description: "城里有人安居，街巷才会热闹。" },
+  farm: { name: "农田", englishName: "Farm", kind: "landmark", cost: 0, limit: 1, description: "供应城中的日常粮食。" },
+  gate: { name: "城门", englishName: "City Gate", kind: "landmark", cost: 0, limit: 1, description: "守护小城与出行的道路。" },
+  granary: { name: "粮仓", englishName: "Granary", kind: "building", cost: 2, limit: 1, description: "储存补给；探索归来获得更多粮食。" },
+  clinic: { name: "医馆", englishName: "Clinic", kind: "building", cost: 2, limit: 1, description: "照顾战事中需要帮助的居民。" },
+  market: { name: "集市", englishName: "Market", kind: "building", cost: 2, limit: 1, description: "让商人停留，也为小城带来建材。" },
+  tower: { name: "哨塔", englishName: "Tower", kind: "building", cost: 3, limit: 1, description: "提前发现危险，增强城防。" },
+  dock: { name: "渡口", englishName: "Dock", kind: "building", cost: 2, limit: 1, terrain: "bank", description: "连接水路，便于探查和护送。" },
+  garden: { name: "冰晶庭院", englishName: "Ice Garden", kind: "decor", cost: 0, limit: 3, description: "在汉风庭院里点亮瑄宝的冰雪魔法。" },
+  lamp: { name: "冰灯", englishName: "Ice Lamp", kind: "decor", cost: 0, limit: 4, description: "让街巷在夜里也有柔和的光。" },
+  flag: { name: "雪纹王旗", englishName: "Snow Flag", kind: "decor", cost: 0, limit: 2, description: "这是瑄宝亲手建起的王国。" },
+};
+
+export const LOCATIONS = [
+  { id: "village", name: "邻村", englishName: "Village", subtitle: "居民来信", englishSubtitle: "A Letter from the Village", skill: "read", icon: "village", detail: "村民需要帮助。读懂来信，再决定如何支援。" },
+  { id: "ferry", name: "江边渡口", englishName: "Ferry", subtitle: "水路消息", englishSubtitle: "News from the River", skill: "listen", icon: "ferry", detail: "听侦察员说出线索，寻找安全通路。" },
+  { id: "camp", name: "盟友营地", englishName: "Camp", subtitle: "求援交谈", englishSubtitle: "Ask for Help", skill: "speak", icon: "camp", detail: "刘备阵营有自己的打算。瑄宝要亲自说出请求。" },
+  { id: "grove", name: "山路林地", englishName: "Forest Road", subtitle: "物资记录", englishSubtitle: "The Supply List", skill: "write", icon: "grove", detail: "记录带回城中的物资，也留意山路上的居民。" },
+];
+
+export const SKILL_NAMES = {
+  read: "阅读",
+  listen: "听力",
+  speak: "口语",
+  write: "写单词",
+};
+
+export const BATTLE_OPTIONS = [
+  [
+    { id: "evacuate", title: "先护送居民", detail: "把更多人带到安全的地方。" },
+    { id: "fortify", title: "先加固防线", detail: "守住通路，为后续行动争取时间。" },
+  ],
+  [
+    { id: "shield", title: "冰幕护送", detail: "消耗 1 点魔力，保护撤离队伍。", magic: 1 },
+    { id: "freeze", title: "冰封道路", detail: "消耗 1 点魔力，暂时阻挡追兵。", magic: 1 },
+    { id: "reserve", title: "保留魔力", detail: "依靠现有准备应对这一回合。" },
+  ],
+  [
+    { id: "hold", title: "继续守住渡口", detail: "依靠城防和补给稳定局面。" },
+    { id: "negotiate", title: "请盟友共同守护", detail: "先前建立的信任会影响对方的回应。" },
+    { id: "retreat", title: "有序退回小城", detail: "保全更多居民，回城后再修复防线。" },
+  ],
+];
+
+export const HISTORY_PATHS = [
+  { id: "coalition", title: "支援孙刘联军", detail: "把渡口消息送给诸葛亮，并提供一份粮食。刘备阵营会更信任瑄宝。", portrait: "liubei" },
+  { id: "parley", title: "与曹操谈判", detail: "派使者带着安全通路的计划去见曹操。彼此仍是不同势力，但对话有了可能。", portrait: "cao" },
+  { id: "independent", title: "先守护自己的城", detail: "接纳受战事影响的居民，保持独立，等待更合适的结盟时机。", portrait: "xuanbao" },
+];
+
+export const LAND_SLOTS = Array.from({ length: 24 }, (_, slot) => slot).filter(slot => slot % 6 !== 5);
+export const BANK_SLOTS = [4, 10, 16, 22];
+
+export function newGame() {
+  return {
+    version: 1,
+    cityName: "瑄宝的王国",
+    nextId: 5,
+    resources: { food: 5, material: 5, magic: 2 },
+    city: { people: 1, defense: 1, route: 0, trust: 0, damage: 0 },
+    buildings: [
+      { id: 1, type: "hall", slot: 7 },
+      { id: 2, type: "home", slot: 14 },
+      { id: 3, type: "farm", slot: 18 },
+      { id: 4, type: "gate", slot: 21 },
+    ],
+    quests: {},
+    choices: {},
+    battle: { stage: 0, choices: [], finished: false, outcome: null, peopleSafe: false },
+    historyPath: null,
+    chapterSeen: false,
+    learning: { words: {} },
+    history: ["瑄宝来到赤壁之战前夕，成为一座独立小城的城主。"],
+  };
+}
+
+export function isValidState(value) {
+  return Boolean(value && value.version === 1 && value.resources && value.city &&
+    Array.isArray(value.buildings) && value.quests && value.choices && value.battle);
+}
+
+export function canPlace(state, type, slot, movingId = null) {
+  const item = BUILDINGS[type];
+  if (!item || !LAND_SLOTS.includes(slot)) return false;
+  if (item.terrain === "bank" && !BANK_SLOTS.includes(slot)) return false;
+  if (state.buildings.some(building => building.slot === slot && building.id !== movingId)) return false;
+  if (movingId === null && state.buildings.filter(building => building.type === type).length >= item.limit) return false;
+  if (movingId === null && state.resources.material < item.cost) return false;
+  return true;
+}
+
+export function placeBuilding(state, type, slot) {
+  if (!canPlace(state, type, slot)) return null;
+  const next = structuredClone(state);
+  next.resources.material -= BUILDINGS[type].cost;
+  next.buildings.push({ id: next.nextId++, type, slot });
+  if (type === "tower") next.city.defense += 1;
+  if (type === "clinic") next.city.people += 1;
+  if (type === "dock") next.city.route += 1;
+  next.history.push(`瑄宝在城中建起了${BUILDINGS[type].name}。`);
+  return next;
+}
+
+export function moveBuilding(state, id, slot) {
+  const building = state.buildings.find(item => item.id === id);
+  if (!building || !canPlace(state, building.type, slot, id)) return null;
+  const next = structuredClone(state);
+  next.buildings.find(item => item.id === id).slot = slot;
+  return next;
+}
+
+export function finishQuest(state, questId, decisionId) {
+  if (state.quests[questId]) return null;
+  const next = structuredClone(state);
+  const effects = {
+    village: {
+      food: { food: -2, people: 2, text: "瑄宝送出粮食，村民暂时安定下来。" },
+      road: { material: -1, people: 1, route: 1, text: "瑄宝先修通道路，村民得以安全前往小城。" },
+    },
+    ferry: {
+      repair: { material: -2, route: 2, text: "渡口修好，粮船有了稳定的通路。" },
+      ice: { magic: -1, route: 1, text: "瑄宝用冰雪魔法暂时打通了渡口。" },
+    },
+    camp: {
+      ally: { food: -1, trust: 2, text: "瑄宝带着补给与刘备阵营达成暂时合作。" },
+      independent: { defense: 1, text: "瑄宝听取建议，决定先由自己的小城做好准备。" },
+    },
+    grove: {
+      gather: { material: 3, text: "探索队带回了可用于修建的木石。" },
+      escort: { material: 1, people: 1, text: "瑄宝护送林地里的居民回城，也带回一些建材。" },
+    },
+  };
+  const effect = effects[questId]?.[decisionId];
+  if (!effect) return null;
+  for (const key of ["food", "material", "magic"]) {
+    if ((effect[key] ?? 0) + next.resources[key] < 0) return null;
+  }
+  for (const key of ["food", "material", "magic"]) next.resources[key] += effect[key] ?? 0;
+  for (const key of ["people", "defense", "route", "trust"]) next.city[key] += effect[key] ?? 0;
+  if (questId === "village" && next.buildings.some(item => item.type === "granary")) next.resources.food += 1;
+  if (questId === "grove" && next.buildings.some(item => item.type === "market")) next.resources.material += 1;
+  next.quests[questId] = true;
+  next.choices[questId] = decisionId;
+  next.history.push(effect.text);
+  return next;
+}
+
+export function canStartBattle(state) {
+  return LOCATIONS.every(location => state.quests[location.id]) && !state.battle.finished;
+}
+
+export function chooseBattle(state, optionId) {
+  if (!canStartBattle(state)) return null;
+  const stage = state.battle.stage;
+  const option = BATTLE_OPTIONS[stage]?.find(item => item.id === optionId);
+  if (!option || state.resources.magic < (option.magic ?? 0)) return null;
+  const next = structuredClone(state);
+  next.resources.magic -= option.magic ?? 0;
+  next.battle.choices.push(optionId);
+  next.battle.stage += 1;
+  if (stage < 2) return next;
+
+  const [preparation, magic, finale] = next.battle.choices;
+  const protection = next.city.people + (preparation === "evacuate" ? 2 : 0) +
+    (magic === "shield" ? 2 : 0) + (finale === "retreat" ? 1 : 0);
+  const defense = next.city.defense + (preparation === "fortify" ? 2 : 0) +
+    (magic === "freeze" ? 2 : 0) + (finale === "hold" ? 1 : 0);
+  next.battle.peopleSafe = protection >= 4;
+  next.city.damage = defense >= 4 ? 0 : 1;
+  next.battle.outcome = finale === "negotiate" && next.city.trust >= 2
+    ? "alliance"
+    : defense >= 4 ? "hold" : "withdraw";
+  next.battle.finished = true;
+  next.resources.material += 2;
+  next.resources.food += next.battle.peopleSafe ? 1 : 0;
+  next.history.push("渡口之战结束。瑄宝回到城中，查看居民与城池的情况。赤壁前夜，各方开始注意她的选择。");
+  return next;
+}
+
+export function chooseHistoricalPath(state, pathId) {
+  if (!state.battle.finished || state.historyPath) return null;
+  const path = HISTORY_PATHS.find(item => item.id === pathId);
+  if (!path || (pathId === "coalition" && state.resources.food < 1)) return null;
+  const next = structuredClone(state);
+  next.historyPath = pathId;
+  if (pathId === "coalition") {
+    next.resources.food -= 1;
+    next.city.trust += 2;
+    next.history.push("赤壁前夜，瑄宝把渡口消息和粮食交给孙刘联军。诸葛亮愿意继续与她商议，但两方仍各有目标。");
+  } else if (pathId === "parley") {
+    next.city.route += 1;
+    next.history.push("赤壁前夜，瑄宝派使者向曹操提出保护百姓的通路。曹操有自己的谋划，双方暂时留下谈判的可能。");
+  } else {
+    next.city.people += 1;
+    next.history.push("赤壁前夜，瑄宝先接纳流离的居民，守住独立的小城。她还没有承诺加入任何一方。");
+  }
+  return next;
+}
+
+export function repairCity(state) {
+  if (!state.battle.finished || !state.city.damage || state.resources.material < 2) return null;
+  const next = structuredClone(state);
+  next.resources.material -= 2;
+  next.city.damage = 0;
+  next.history.push("瑄宝带领居民修复了受损的街道和城门。 ");
+  return next;
+}
+
+export function speechMatches(transcript, accepted) {
+  const normalize = text => text.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  const said = normalize(transcript);
+  return accepted.some(phrase => said === normalize(phrase) || said.includes(normalize(phrase)));
+}

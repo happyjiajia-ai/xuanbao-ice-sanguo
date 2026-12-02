@@ -1,0 +1,825 @@
+import {
+  STORAGE_KEY, BUILDINGS, LOCATIONS, SKILL_NAMES, BATTLE_OPTIONS, HISTORY_PATHS,
+  newGame, isValidState, canPlace, placeBuilding, moveBuilding,
+  finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
+} from "./game-core.mjs";
+import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs";
+import { mountExploreScene, mountBattleScene } from "./explore-scene.mjs";
+import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
+
+const QUESTS = {
+  village: {
+    focusWord: "food",
+    person: "村民阿禾", portrait: "villager", faction: "城外村庄",
+    opening: "战事逼近，邻村送来一封求助信。瑄宝先看看他们最需要什么。",
+    sceneEnglish: "A letter comes to your city. The people need help.",
+    english: "The village needs food. The children are hungry.",
+    questionEnglish: "What does the village need?",
+    questionChinese: "村庄需要什么？",
+    choices: [
+      { id: "food", title: "送去粮食", english: "Send food", resultEnglish: "The villagers have food now.", detail: "用 2 份粮食帮助村民暂时安定。", cost: "粮食 2" },
+      { id: "road", title: "修通进城的路", english: "Build a road", resultEnglish: "The villagers can come to the city.", detail: "用 1 份建材，让村民可以来城中避险。", cost: "建材 1" },
+    ],
+    answers: [
+      { id: "have-food", label: "村庄已经有粮食", english: "It has food.", correct: false },
+      { id: "need-food", label: "村庄需要粮食", english: "It needs food.", correct: true },
+      { id: "need-boat", label: "村庄需要船", english: "It needs a boat.", correct: false },
+    ],
+    hint: "看看 needs 后面的那个词。",
+  },
+  ferry: {
+    focusWord: "boat",
+    person: "赵云", portrait: "general", faction: "刘备阵营",
+    opening: "赵云正探查江边。他愿意把发现告诉瑄宝，但仍要先顾及刘备阵营。",
+    sceneEnglish: "Zhao Yun is by the river. He has news for you.",
+    english: "The boat is near the bridge. It has food for the village.",
+    questionEnglish: "Where is the boat?",
+    questionChinese: "船在哪里？",
+    choices: [
+      { id: "repair", title: "修好渡口", english: "Fix the bridge", resultEnglish: "The bridge is safe for the boat.", detail: "用 2 份建材，让通路更稳定。", cost: "建材 2" },
+      { id: "ice", title: "施展冰雪魔法", english: "Use ice magic", resultEnglish: "The ice makes a safe way.", detail: "用 1 点魔力，暂时打通道路。", cost: "魔力 1" },
+    ],
+    answers: [
+      { id: "farm", label: "船在农田附近", english: "Near the farm", correct: false },
+      { id: "gate", label: "船在城门附近", english: "Near the gate", correct: false },
+      { id: "bridge", label: "船在桥附近", english: "Near the bridge", correct: true },
+    ],
+    hint: "再听一次 near the bridge。",
+  },
+  camp: {
+    focusWord: "help",
+    person: "诸葛亮", portrait: "sage", faction: "刘备阵营",
+    opening: "刘备想保护自己的伙伴，诸葛亮正在考虑下一步。瑄宝可以开口提出合作。",
+    sceneEnglish: "Zhuge Liang is at the camp. He asks: What do you need?",
+    english: "We need help.",
+    questionEnglish: "Tell Zhuge Liang what you need.",
+    questionChinese: "向诸葛亮说出你需要帮助。",
+    choices: [
+      { id: "ally", title: "请求暂时结盟", english: "Ask for help", resultEnglish: "Our friends will help us.", detail: "带上 1 份粮食，用实际行动建立信任。", cost: "粮食 1" },
+      { id: "independent", title: "先独立准备", english: "Get ready", resultEnglish: "Our city gets ready.", detail: "听取诸葛亮的建议，回城安排防守。", cost: "无需物资" },
+    ],
+    hint: "先听一遍，再说 We need help。",
+    accepted: ["we need help", "need help", "we need some help"],
+  },
+  grove: {
+    focusWord: "wood",
+    person: "护路居民", portrait: "villager", faction: "山路林地",
+    opening: "关羽和张飞正在照看另一条路。瑄宝的探索队在林地找到可以带回城中的木材。",
+    sceneEnglish: "The team is on a forest road. They found something for the city.",
+    english: "wood",
+    questionEnglish: "What did the team find? Write one word.",
+    questionChinese: "探索队找到了什么？写出英文单词。",
+    choices: [
+      { id: "gather", title: "带回建材", english: "Take the wood", resultEnglish: "The team brings wood home.", detail: "为城内修建储备更多木石。", cost: "获得建材" },
+      { id: "escort", title: "护送居民", english: "Help the people", resultEnglish: "The people come home safely.", detail: "带居民回城，也带回部分建材。", cost: "居民与建材" },
+    ],
+    hint: "木材的英文以 w 开头、以 d 结尾。",
+  },
+};
+
+const REVIEWS = {
+  village: { word: "food", mode: "listen", phrases: ["We need food.", "We need food for the village."], questionEnglish: "What do the people need?", question: "居民需要哪种物资？", answers: ["wood", "food", "boat"] },
+  ferry: { word: "boat", mode: "read", phrases: ["The boat is near the bridge.", "The boat has food for the village."], questionEnglish: "It moves on the water. Which word is it?", question: "句子里哪一个词是“船”？", answers: ["bridge", "wood", "boat"] },
+  camp: { word: "help", mode: "write", phrases: ["The village needs ____.", "Can you ____ the people?"], questionEnglish: "Complete the letter with one word.", question: "把“帮助”的英文写进求援信。" },
+  grove: { word: "wood", mode: "listen", phrases: ["We need wood.", "We need wood to build a home."], questionEnglish: "What do we need to build?", question: "建造需要什么？", answers: ["food", "wood", "boat"] },
+};
+
+const BATTLE_INTEL = [
+  { words: ["help"], mode: "read", phrase: "The village needs help. People are leaving their homes.", phraseChinese: "村庄需要帮助。人们正在离开自己的家。", questionEnglish: "Who needs help?", question: "谁需要帮助？", answers: [{ en: "The boat", zh: "船" }, { en: "The village", zh: "村庄" }, { en: "The gate", zh: "城门" }], correct: 1 },
+  { words: ["boat"], mode: "listen", phrase: "The boat is near the bridge. It has food for the village.", phraseChinese: "船在桥附近。它为村庄运来了粮食。", questionEnglish: "Where is the boat?", question: "船在什么地方？", answers: [{ en: "Near the bridge", zh: "桥附近" }, { en: "Near the farm", zh: "农田附近" }, { en: "Near the gate", zh: "城门附近" }], correct: 0 },
+  { words: ["food", "wood"], mode: "read", phrase: "We need food and wood. The road must be safe.", phraseChinese: "我们需要粮食和木材。道路必须安全。", questionEnglish: "What do we need?", question: "补给单写了哪两样？", answers: [{ en: "A boat and ice", zh: "船和冰晶" }, { en: "Food and ice", zh: "粮食和冰晶" }, { en: "Food and wood", zh: "粮食和木材" }], correct: 2 },
+];
+const BATTLE_STORY = [
+  { english: "People are leaving the village. They need a safe road.", chinese: "渡口附近的居民需要撤离，城中的通路也需要守护。先决定准备的重点。" },
+  { english: "The river is busy. Listen to the scout before you use ice magic.", chinese: "局势正在变化。先听侦察消息，再决定怎样使用冰雪魔法。" },
+  { english: "The team is tired. Read the supply note before your last plan.", chinese: "这一回合即将结束。先看补给单，再决定如何带大家回到安全的地方。" },
+];
+const BATTLE_ENGLISH = {
+  evacuate: "Help the people", fortify: "Build a safe road", shield: "Use an ice shield",
+  freeze: "Freeze the road", reserve: "Save the magic", hold: "Keep the bridge safe",
+  negotiate: "Ask for help", retreat: "Go back to the city",
+};
+const HISTORY_ENGLISH = { coalition: "Help our friends", parley: "Talk to Cao Cao", independent: "Protect our city" };
+const SKILL_ENGLISH = { read: "Read", listen: "Listen", speak: "Speak", write: "Write" };
+const NAV_ENGLISH = { city: "My City", explore: "Explore", battle: "Battle", chronicle: "Story" };
+
+const CHARACTERS = [
+  { name: "诸葛亮", portrait: "sage", side: "刘备阵营", note: "愿意交流谋略，但首先为刘备的目标着想。" },
+  { name: "赵云", portrait: "general", side: "刘备阵营", note: "重视护送与守护，能在合作时提供帮助。" },
+  { name: "刘备", portrait: "ruler", side: "独立势力", note: "有自己的伙伴与目标，需要以行动建立信任。" },
+  { name: "关羽", portrait: "general", side: "刘备阵营", note: "坚守自己的立场，重视约定与责任。" },
+  { name: "张飞", portrait: "general", side: "刘备阵营", note: "行动果断，也关心同行伙伴的安全。" },
+  { name: "曹操", portrait: "rival", side: "另一方势力", note: "有自己的谋划，不会为了瑄宝改变立场。" },
+];
+
+const root = document.getElementById("app");
+const announcer = document.getElementById("announcer");
+let game = loadGame();
+let recognition = null;
+let speechTimeout = null;
+let unmountTownScene = null;
+let unmountWorldScene = null;
+const BETA_PORTRAITS = {
+  "瑄宝": "xuanbao-head", "诸葛亮": "zhuge", "赵云": "zhaoyun",
+  "刘备": "liubei", "关羽": "guanyu", "张飞": "zhangfei", "曹操": "cao",
+};
+const CITY_THUMBS = { granary: "chest", clinic: "pavilion", market: "table", tower: "gate",
+  dock: "bridge", garden: "blossom", lamp: "gardenLantern", flag: "banner" };
+const ui = {
+  view: "city", palette: "building", selectedType: null, selectedBuilding: null,
+  movingId: null, quest: null, questStep: "language", attempts: 0,
+  feedback: "", transcript: "", listening: false, renameOpen: false, toast: "", pendingDecision: null,
+  reviewDone: false, battleIntelStage: null, battleAttempts: 0, heard: false, clueShown: false, translationOpen: false,
+};
+
+function loadGame() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (isValidState(stored)) {
+      if (stored.cityName === "霜华城") {
+        stored.cityName = "瑄宝的王国";
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+      }
+      return stored;
+    }
+  } catch { /* A fresh game is still playable when browser storage is unavailable. */ }
+  return newGame();
+}
+
+function saveGame(next) {
+  game = next;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+  catch { announce("当前浏览器无法保存进度，请检查隐私浏览设置。"); }
+  render();
+}
+
+function announce(message) {
+  announcer.textContent = message;
+  ui.toast = message;
+  renderToast();
+  setTimeout(() => { if (ui.toast === message) { ui.toast = ""; renderToast(); } }, 3500);
+}
+
+function renderToast() {
+  const toast = document.getElementById("toast");
+  if (toast) {
+    toast.textContent = ui.toast;
+    toast.classList.toggle("is-visible", Boolean(ui.toast));
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function bilingualTitle(english, chinese) {
+  return `<span lang="en">${escapeHtml(english)}</span><small>${escapeHtml(chinese)}</small>`;
+}
+
+function art(name, className = "") {
+  return `<svg class="${className}" viewBox="0 0 120 100" aria-hidden="true"><use href="./assets/sprites.svg#${name}"></use></svg>`;
+}
+
+function storyDialogue(english, chinese) {
+  return `<div class="story-dialogue"><p lang="en">${escapeHtml(english)}</p><div class="story-actions"><button type="button" class="sound-command" data-action="story-audio" data-phrase="${escapeHtml(english)}">▶ Listen</button>${ui.translationOpen ? "" : `<button type="button" class="text-clue" data-action="show-translation">Chinese help · 中文提示</button>`}</div>${ui.translationOpen ? `<p class="story-translation">${escapeHtml(chinese)}</p>` : ""}</div>`;
+}
+
+function languagePrompt(english, chinese) {
+  return `<p class="task-question" lang="en">${escapeHtml(english)}</p>${ui.translationOpen ? `<p class="prompt-translation">${escapeHtml(chinese)}</p>` : ""}`;
+}
+
+function portrait(name, label) {
+  const beta = BETA_PORTRAITS[label];
+  return `<span class="portrait">${beta ? `<img src="./assets/beta-portraits/${beta}.webp" alt="" loading="lazy">` : art(name, "portrait-art")}<span class="sr-only">${escapeHtml(label)}</span></span>`;
+}
+
+function resourceBar() {
+  const { food, material, magic } = game.resources;
+  return `<div class="resources" aria-label="城池物资">
+    <span class="resource"><span class="resource-mark food-mark"></span><b><span lang="en">Food</span><small>粮食</small></b><strong>${food}</strong></span>
+    <span class="resource"><span class="resource-mark material-mark"></span><b><span lang="en">Materials</span><small>建材</small></b><strong>${material}</strong></span>
+    <span class="resource"><span class="resource-mark magic-mark"></span><b><span lang="en">Magic</span><small>魔力</small></b><strong>${magic}</strong></span>
+  </div>`;
+}
+
+function render() {
+  unmountTownScene?.();
+  unmountTownScene = null;
+  unmountWorldScene?.();
+  unmountWorldScene = null;
+  root.innerHTML = `<div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><img src="./assets/crest.svg" alt="" width="38" height="38"><span><strong>瑄宝的冰雪三国</strong><small lang="en">Liana's Ice Kingdom · Chapter One</small></span></div>
+      <nav class="main-nav" aria-label="游戏地图">
+        ${navButton("city", "我的城池")}${navButton("explore", "出城探索")}${navButton("battle", "战役")}${navButton("chronicle", "天下纪事")}
+      </nav>
+      ${resourceBar()}
+    </header>
+    <main class="main-stage" id="mainStage">
+      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : renderChronicle()}
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+    ${ui.renameOpen ? renderRename() : ""}
+  </div>`;
+  renderToast();
+  if (ui.view === "city") {
+    const container = root.querySelector(".city-canvas");
+    const cityScene = mountCityScene(container, {
+      onBuilding: selectBuilding,
+      onSlot: placeAt,
+      onReady: () => {
+        root.querySelectorAll(".palette-art").forEach(image => {
+          image.src = cityThumbnail(image.dataset.type) || image.src;
+        });
+      },
+      onError: error => {
+        console.error("城池模型加载失败", error);
+        container.classList.remove("has-3d");
+        announce("城池模型暂时无法载入，仍可使用地块建造。");
+      },
+    });
+    cityScene.update(game, ui.selectedType, ui.movingId);
+    if (!cityScene.failed) container.classList.add("has-3d");
+    unmountTownScene = () => cityScene.dispose();
+  }
+  if (ui.view === "explore" || ui.view === "battle") {
+    const container = root.querySelector(ui.view === "explore" ? ".realm-canvas" : ".battle-canvas");
+    unmountWorldScene = ui.view === "explore" ? mountExploreScene(container) : mountBattleScene(container, game);
+  }
+  if (ui.quest === "grove" && ui.questStep === "language") setupWritingPad();
+}
+
+function navButton(view, label) {
+  const active = ui.view === view;
+  const marker = view === "battle" && !canStartBattle(game) && !game.battle.finished ? `<span class="nav-dot" aria-hidden="true"></span>` : "";
+  return `<button type="button" class="nav-button ${active ? "is-active" : ""}" data-action="view" data-view="${view}" ${active ? 'aria-current="page"' : ""}><span lang="en">${NAV_ENGLISH[view]}</span><small>${label}</small>${marker}</button>`;
+}
+
+function renderCity() {
+  const activeBuilding = game.buildings.find(item => item.id === ui.selectedBuilding);
+  const movingBuilding = game.buildings.find(item => item.id === ui.movingId);
+  const selected = ui.selectedType ? BUILDINGS[ui.selectedType] : null;
+  return `<section class="scene city-scene" aria-labelledby="cityTitle">
+    <div class="scene-main">
+      <div class="scene-heading"><div><span class="eyebrow">My City · 我的城池</span><h1 id="cityTitle">${escapeHtml(game.cityName)}<small lang="en">Liana's City</small></h1></div>
+        <button type="button" class="quiet-command" data-action="rename" aria-label="Name your city，为小城命名">Name your city</button></div>
+      <div class="city-canvas ${game.city.damage ? "is-damaged" : ""}">
+        <div class="city-grid" role="group" aria-label="城池建造区域">${Array.from({ length: 24 }, (_, slot) => renderTile(slot)).join("")}</div>
+        <div class="city-hero"><img src="./assets/beta-portraits/xuanbao-head.webp" alt=""><span>瑄宝 · 城主</span></div>
+        <div class="canvas-sign"><span>城中居民 ${game.city.people + 3} 户</span><span>城防 ${game.city.defense}</span></div>
+      </div>
+      <div class="scene-footer"><p>${game.battle.finished ? game.city.damage ? "渡口之战后，城门仍待修复。" : "渡口之战后，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
+        <button type="button" class="primary-command" data-action="view" data-view="explore">Explore · 出城探索 <span aria-hidden="true">→</span></button></div>
+    </div>
+    <aside class="side-panel city-panel" aria-label="城池建设">
+      <div class="panel-topline"><span class="eyebrow">City Plans · 城主事务</span><strong><span lang="en">${game.chapterSeen ? "Build & Decorate" : "Welcome, Liana"}</span><small>${game.chapterSeen ? "建设与装点" : "欢迎来到小城"}</small></strong></div>
+      ${!game.chapterSeen ? `<div class="arrival-note"><p>瑄宝，城主印已经交到你手中。先为小城添一处喜欢的冰雪装饰，再去看看城外的消息。</p><button type="button" class="secondary-command" data-action="accept-seal">Take the Seal · 接过城主印</button></div>` : ""}
+      <div class="city-english"><span class="eyebrow">English in the City · 城中英语</span><p lang="en">${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}">▶ Listen</button></div>
+      <div class="segmented" role="group" aria-label="建设种类">
+        <button type="button" data-action="palette" data-palette="building" class="${ui.palette === "building" ? "is-active" : ""}"><span lang="en">Build</span><small>建设</small></button>
+        <button type="button" data-action="palette" data-palette="decor" class="${ui.palette === "decor" ? "is-active" : ""}"><span lang="en">Decorate</span><small>冰雪装点</small></button>
+      </div>
+      <div class="palette-list">${Object.entries(BUILDINGS).filter(([, item]) => item.kind === ui.palette).map(([type, item]) => renderPaletteItem(type, item)).join("")}</div>
+      ${activeBuilding ? `<div class="selection-detail"><span class="eyebrow">Selected · 已选建筑</span><strong lang="en">${BUILDINGS[activeBuilding.type].englishName}</strong><p>${BUILDINGS[activeBuilding.type].name} · ${BUILDINGS[activeBuilding.type].description}</p><button type="button" class="secondary-command" data-action="move-building" data-id="${activeBuilding.id}">Move · 移动位置</button></div>` : movingBuilding ? `<div class="selection-detail"><span class="eyebrow">Move · 调整位置</span><strong lang="en">${BUILDINGS[movingBuilding.type].englishName}</strong><p>点亮起的空地，完成移动。</p><button type="button" class="quiet-command" data-action="cancel-placement">Cancel · 取消移动</button></div>` : selected ? `<div class="selection-detail"><span class="eyebrow">Place · 准备放置</span><strong lang="en">${selected.englishName}</strong><p>${selected.name} · ${selected.description}</p><button type="button" class="quiet-command" data-action="cancel-placement">Cancel · 取消选择</button></div>` : `<div class="selection-detail muted-detail"><span class="eyebrow">Build your city · 城主印记</span><p>选一座建筑，再选城中的一处空地。</p></div>`}
+      ${game.battle.finished && game.city.damage ? `<button type="button" class="secondary-command repair-command" data-action="repair-city" ${game.resources.material < 2 ? "disabled" : ""}>Repair Gate · 修复城门 · Materials 2</button>` : ""}
+    </aside>
+  </section>`;
+}
+
+function renderTile(slot) {
+  if (slot % 6 === 5) return `<div class="city-tile water-tile" aria-hidden="true"></div>`;
+  const building = game.buildings.find(item => item.slot === slot);
+  if (building) {
+    const definition = BUILDINGS[building.type];
+    const selected = ui.selectedBuilding === building.id;
+    return `<button type="button" class="city-tile occupied-tile ${selected ? "is-selected" : ""} ${definition.kind === "decor" ? "decor-tile" : ""}" data-action="select-building" data-id="${building.id}" aria-label="${definition.name}，第 ${slot + 1} 块地">
+      ${art(building.type, "tile-art")}<span class="tile-name">${definition.name}</span></button>`;
+  }
+  const placement = ui.selectedType || ui.movingId;
+  const moving = game.buildings.find(item => item.id === ui.movingId);
+  const allowed = ui.selectedType ? canPlace(game, ui.selectedType, slot) : moving ? canPlace(game, moving.type, slot, moving.id) : true;
+  return `<button type="button" class="city-tile empty-tile ${placement && allowed ? "can-place" : ""} ${placement && !allowed ? "cannot-place" : ""}" data-action="place-slot" data-slot="${slot}" aria-label="空地，第 ${slot + 1} 块${placement ? allowed ? "，可以放置" : "，无法放置" : ""}"><span class="place-marker">${placement && allowed ? "+" : ""}</span></button>`;
+}
+
+function renderPaletteItem(type, item) {
+  const owned = game.buildings.filter(building => building.type === type).length;
+  const unavailable = owned >= item.limit || game.resources.material < item.cost;
+  return `<button type="button" class="palette-item ${ui.selectedType === type ? "is-selected" : ""}" data-action="select-palette-item" data-type="${type}" ${unavailable ? "disabled" : ""}>
+    <img class="palette-art" data-type="${type}" src="${cityThumbnail(type) || `./assets/imperial-china/models/${CITY_THUMBS[type]}.webp`}" alt=""><span><strong lang="en">${item.englishName}</strong><small>${item.name} · ${owned >= item.limit ? "已建成" : item.cost ? `建材 ${item.cost}` : "可自由放置"}</small></span></button>`;
+}
+
+function renderExplore() {
+  const completed = LOCATIONS.filter(location => game.quests[location.id]).length;
+  return `<section class="scene explore-scene ${ui.quest ? "has-quest" : ""}" aria-labelledby="exploreTitle">
+    <div class="scene-main"><div class="scene-heading"><div><span class="eyebrow">赤壁前夕 · Explore</span><h1 id="exploreTitle" class="dual-title">${bilingualTitle("Explore the World", "小城周边")}</h1></div><span class="progress-note">已探查 ${completed} / ${LOCATIONS.length}</span></div>
+      <div class="realm-canvas" role="group" aria-label="探索地图">
+        <div class="realm-home">${art("hall", "realm-home-art")}<strong>${escapeHtml(game.cityName)}</strong></div>
+        ${LOCATIONS.map(location => `<button type="button" class="realm-marker marker-${location.id} ${game.quests[location.id] ? "is-complete" : ""} ${ui.quest === location.id ? "is-selected" : ""}" data-action="open-quest" data-id="${location.id}" aria-label="${location.englishName}，${location.name}${game.quests[location.id] ? "，已完成" : ""}">
+          ${art(location.icon, "marker-art")}<span><strong lang="en">${location.englishName}</strong><small>${location.name}${game.quests[location.id] ? " · 已探查" : ""}</small></span></button>`).join("")}
+      </div>
+      <div class="scene-footer"><p>各处的消息会改变小城的准备，也会改变瑄宝与各方的关系。</p><button type="button" class="secondary-command" data-action="view" data-view="city">Back to City · 返回城池</button></div>
+    </div>
+    <aside class="side-panel quest-panel" aria-label="探索事件">${ui.quest ? renderQuest() : `<div class="empty-quest"><span class="eyebrow">Explore · 出城路线</span><h2 class="dual-title">${bilingualTitle("Where will you go?", "先去哪儿看看？")}</h2><p>选一处地方，听消息、读线索，再决定如何帮助小城。</p>
+      <div class="location-list">${LOCATIONS.map(location => `<button type="button" data-action="open-quest" data-id="${location.id}"><span class="location-name"><strong lang="en">${location.englishName}</strong><em>${location.name}</em></span><small lang="en">${game.quests[location.id] ? "Review" : SKILL_ENGLISH[location.skill]}</small></button>`).join("")}</div>
+      ${canStartBattle(game) ? `<button type="button" class="primary-command full-command" data-action="view" data-view="battle">Go to Battle · 前往战役 <span aria-hidden="true">→</span></button>` : ""}
+    </div>`}</aside>
+  </section>`;
+}
+
+function renderQuest() {
+  const location = LOCATIONS.find(item => item.id === ui.quest);
+  const quest = QUESTS[ui.quest];
+  if (game.quests[ui.quest] && ui.questStep === "review") return renderReview(location);
+  if (game.quests[ui.quest] && ui.questStep !== "outcome") return `<div class="quest-content"><button type="button" class="back-command" data-action="close-quest">← Back to map · 返回地图</button><span class="eyebrow">${location.name} · 已完成</span><h2 class="dual-title">${bilingualTitle(location.englishSubtitle, location.subtitle)}</h2><p>${game.history.findLast(item => item.includes(location.name)) || location.detail}</p><button type="button" class="secondary-command" data-action="close-quest">Continue · 继续探索</button></div>`;
+  return `<div class="quest-content"><button type="button" class="back-command" data-action="close-quest">← Back to map · 返回地图</button>
+    <div class="quest-person">${portrait(quest.portrait, quest.person)}<span><strong>${quest.person}</strong><small>${quest.faction}</small></span></div>
+    <span class="eyebrow">${location.englishName} · ${ui.questStep === "language" ? `${SKILL_ENGLISH[location.skill]} / ${SKILL_NAMES[location.skill]}` : ui.questStep === "decision" ? "Choose / 城主决定" : ui.questStep === "execute" ? "Act / 执行计划" : "Result / 探索结果"}</span>
+    <h2 class="dual-title">${bilingualTitle(location.englishSubtitle, location.subtitle)}</h2>
+    ${ui.questStep === "language" ? renderLanguageTask(location, quest) : ui.questStep === "decision" ? renderQuestDecision(quest) : ui.questStep === "execute" ? renderQuestExecution(quest) : renderQuestOutcome()}
+  </div>`;
+}
+
+function renderReview(location) {
+  const review = REVIEWS[location.id];
+  const phrase = review.phrases[practiceLevel(game, review.word) - 1];
+  const progress = wordProgress(game, review.word);
+  const activity = review.mode === "listen"
+    ? `<button type="button" class="sound-command" data-action="speak-audio" data-phrase="${phrase}">▶ Listen</button><button type="button" class="text-clue" data-action="reveal-listening">Read clue · 看文字线索</button>${ui.clueShown || ui.attempts && ui.feedback ? `<p lang="en" class="review-clue">${phrase}</p>` : ""}`
+    : `<div class="letter"><span>新的故事线索</span><p lang="en">${phrase}</p></div>`;
+  const answer = review.mode === "write"
+    ? `<form id="reviewWordForm" class="word-form"><label for="reviewWordInput" lang="en">${review.questionEnglish}</label>${ui.translationOpen ? `<p class="prompt-translation">${review.question}</p>` : ""}<div class="word-row"><input id="reviewWordInput" name="word" type="text" maxlength="12" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="English word"><button type="submit" class="primary-command">Write</button></div></form>`
+    : `${languagePrompt(review.questionEnglish, review.question)}<div class="answer-list">${review.answers.map(word => `<button type="button" class="answer-button" data-action="review-answer" data-id="${word}" lang="en" ${review.mode === "listen" && !ui.heard ? "disabled" : ""}>${word}</button>`).join("")}</div>`;
+  return `<div class="quest-content"><button type="button" class="back-command" data-action="close-quest">← Back to map · 返回地图</button>
+    <span class="eyebrow">Review · ${location.name}</span><h2 class="dual-title">${bilingualTitle(location.englishSubtitle, location.subtitle)}</h2>
+    <p class="quest-opening" lang="en">${progress.independent >= 2 ? "You know this word. Try a longer sentence." : "You met this word before. Use it again."}</p>
+    ${ui.reviewDone ? `<p class="task-success">${ui.feedback}</p><button type="button" class="secondary-command" data-action="close-quest">Continue · 继续探索</button>`
+      : `${activity}${answer}${ui.translationOpen ? "" : `<button type="button" class="text-clue" data-action="show-translation">Chinese help · 中文提示</button>`}${ui.feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.feedback)}</p>` : ""}${ui.attempts >= 2 ? `<button type="button" class="hint-command" data-action="review-guided">Follow the clue · 跟着线索完成</button>` : ""}`}
+  </div>`;
+}
+
+function renderLanguageTask(location, quest) {
+  const answers = quest.answers ? `<div class="answer-list">${quest.answers.map(answer => `<button type="button" class="answer-button" data-action="answer" data-id="${answer.id}" ${location.skill === "listen" && !ui.heard ? "disabled" : ""}><strong lang="en">${answer.english}</strong>${ui.translationOpen ? `<small>${answer.label}</small>` : ""}</button>`).join("")}</div>` : "";
+  let task = "";
+  if (location.skill === "read") task = `<div class="letter"><span>Letter · 村民来信</span><p lang="en">${quest.english}</p></div><button type="button" class="sound-command" data-action="story-audio" data-phrase="${quest.english}">▶ Listen to the letter</button>
+    ${languagePrompt(quest.questionEnglish, quest.questionChinese)}${answers}`;
+  if (location.skill === "listen") task = `<div class="listening-scene">${art("dock", "listening-art")}<p lang="en">Listen to Zhao Yun.</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div><button type="button" class="text-clue" data-action="reveal-listening">Read clue · 看文字线索</button>${ui.clueShown || ui.attempts && ui.feedback ? `<p lang="en" class="review-clue">${quest.english}</p>` : ""}
+    ${languagePrompt(quest.questionEnglish, quest.questionChinese)}${answers}`;
+  if (location.skill === "speak") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="phrase-card"><span lang="en">${quest.english}</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div>
+    <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Speak English · 说一句英语"}</button>
+    ${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}
+    <p class="voice-note">语音识别由 iPad 的 Safari 提供。游戏不会保存录音。</p>`;
+  if (location.skill === "write") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="writing-scene">${art("granary", "writing-art")}<span>木材 <small>4 个字母</small></span></div>
+    <form id="wordForm" class="word-form"><label for="wordInput">Write the word · 写出单词</label><div class="word-row"><input id="wordInput" name="word" type="text" maxlength="12" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="text" placeholder="English word"><button type="submit" class="primary-command">Write · 确认</button></div></form>
+    <div class="handwriting"><div class="handwriting-head"><span>也可以用手指或笔练写</span><button type="button" class="quiet-command" data-action="clear-pad">Clear · 擦掉</button></div><canvas id="writingPad" width="600" height="180" aria-label="手写练习区"></canvas></div>`;
+  return `${storyDialogue(quest.sceneEnglish, quest.opening)}${task}
+    ${ui.feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.feedback)}</p>` : ""}
+    ${ui.attempts >= 2 ? `<button type="button" class="hint-command" data-action="guided-continue">Follow the clue · 跟着线索继续</button>` : ""}`;
+}
+
+function renderQuestDecision(quest) {
+  return `<p class="quest-opening" lang="en">You have the clue. What will you do?</p><p class="task-success">瑄宝已经拿到线索。接下来由你决定怎么行动。</p>
+    <div class="decision-list">${quest.choices.map(choice => `<button type="button" class="decision-button" data-action="quest-decision" data-id="${choice.id}"><strong lang="en">${choice.english}</strong><span>${choice.title} · ${choice.detail}</span><small>${choice.cost}</small></button>`).join("")}</div>`;
+}
+
+function renderQuestExecution(quest) {
+  const choice = quest.choices.find(item => item.id === ui.pendingDecision);
+  if (!choice) return "";
+  const task = ui.quest === "village"
+    ? `<p lang="en">Tell your team your plan.</p><p>向同行的人说出计划，队伍才会出发。</p><div class="phrase-card"><span lang="en">${choice.english}.</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${choice.english}.">▶ Listen</button></div>
+      <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
+      <button type="button" class="text-clue" data-action="execute-guided" ${!ui.heard && !ui.attempts ? "disabled" : ""}>Repeat and continue · 跟读后继续</button>${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}`
+    : `<p lang="en">Write the word in your plan.</p><p>把船只记进渡口的物资单，再执行计划。</p><div class="letter"><span>Plan · 出发记录</span><p lang="en">We need a ____.</p></div>
+      <form id="executeWordForm" class="word-form"><label for="executeWordInput">Write boat · 写出“船”的英文</label><div class="word-row"><input id="executeWordInput" name="word" type="text" maxlength="12" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="English word"><button type="submit" class="primary-command">Add to list · 写入物资单</button></div></form>`;
+  return `<div class="execution-card"><p class="task-success">已决定：${choice.title}</p>${task}
+    ${ui.feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.feedback)}</p>` : ""}
+    ${ui.quest === "ferry" && ui.attempts >= 2 ? `<button type="button" class="hint-command" data-action="execute-guided">Follow the clue · 跟着线索填写</button>` : ""}
+    <button type="button" class="back-command" data-action="back-to-decision">Change plan · 改变决定</button></div>`;
+}
+
+function renderQuestOutcome() {
+  const choice = QUESTS[ui.quest].choices.find(item => item.id === game.choices[ui.quest]);
+  return `<div class="outcome-english"><p lang="en">${choice?.resultEnglish || "The plan is done."}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${choice?.resultEnglish || "The plan is done."}">▶ Listen</button></div><p class="outcome-text">${escapeHtml(ui.feedback)}</p><div class="outcome-actions"><button type="button" class="secondary-command" data-action="close-quest">Continue · 继续探索</button>${canStartBattle(game) ? `<button type="button" class="primary-command" data-action="view" data-view="battle">Battle · 前往战役</button>` : ""}</div>`;
+}
+
+function renderBattle() {
+  const ready = canStartBattle(game);
+  const stage = game.battle.stage;
+  const phaseTitles = ["守护还是防守", "冰雪魔法的时机", "最后的决定"];
+  const phaseEnglish = ["Protect the People", "When to Use Magic", "The Last Plan"];
+  const preparation = game.battle.choices[0];
+  const magicChoice = game.battle.choices[1];
+  const mapMessage = game.battle.finished ? ["Help people after the battle", "战事已过 · 回城照料居民"]
+    : magicChoice === "shield" ? ["Ice shields the road", "冰幕正在护送居民"]
+    : magicChoice === "freeze" ? ["Ice holds the river", "冰雪暂时封住河道"]
+    : preparation === "evacuate" ? ["People are moving to safety", "居民正沿安全路线撤离"]
+    : preparation === "fortify" ? ["The road is stronger", "通路已经加固"]
+    : ["Keep people safe · Protect the road", "保护居民 · 守住通路"];
+  return `<section class="scene battle-scene" aria-labelledby="battleTitle"><div class="scene-main">
+    <div class="scene-heading"><div><span class="eyebrow">Chapter One · 第一章原创支线</span><h1 id="battleTitle" class="dual-title">${bilingualTitle("Protect the Ferry", "守护渡口")}</h1></div><span class="progress-note">${game.battle.finished ? "战后" : ready ? `阶段 ${stage + 1} / 3` : "准备中"}</span></div>
+    <div class="battle-canvas" role="group" aria-label="守护渡口战役地图"><div class="battle-river"></div><div class="battle-location village-location">${art("village", "battle-art")}<span><strong lang="en">Village</strong><small>村庄</small></span></div><div class="battle-location city-location">${art("hall", "battle-art")}<span><strong lang="en">Our City</strong><small>${escapeHtml(game.cityName)}</small></span></div><div class="battle-location ferry-location">${art("ferry", "battle-art")}<span><strong lang="en">Ferry</strong><small>渡口</small></span></div><div class="battle-route"></div>
+      <div class="battle-banner"><strong lang="en">${mapMessage[0]}</strong><small>${mapMessage[1]}</small></div></div>
+    <div class="scene-footer"><p>这是瑄宝介入赤壁前夕后发生的原创故事，战役会影响小城与后续局势。</p><button type="button" class="secondary-command" data-action="view" data-view="city">Back to City · 返回城池</button></div>
+  </div><aside class="side-panel battle-panel" aria-label="战役决定">${game.battle.finished ? renderBattleOutcome() : ready ? `<div class="battle-content"><span class="eyebrow">Battle · 阶段 ${stage + 1}</span><h2 class="dual-title">${bilingualTitle(phaseEnglish[stage], phaseTitles[stage])}</h2>${storyDialogue(BATTLE_STORY[stage].english, BATTLE_STORY[stage].chinese)}<div class="battle-situation"><span>居民安顿 ${game.city.people}</span><span>城防 ${game.city.defense}</span><span>盟友信任 ${game.city.trust}</span></div>
+    ${ui.battleIntelStage === stage ? renderBattleChoices(stage) : renderBattleIntel(stage)}</div>` : `<div class="battle-content"><span class="eyebrow">Before the Battle · 战前准备</span><h2 class="dual-title">${bilingualTitle("Find Four Clues", "城外的消息还没有齐")}</h2><p lang="en" class="battle-intro">Find four clues before the battle. Read, listen, speak, and write.</p><p>按自己的顺序探查四处地方，带回消息后再决定渡口之战。</p><div class="battle-progress">${LOCATIONS.map(location => `<span class="${game.quests[location.id] ? "done" : ""}">${game.quests[location.id] ? "✓" : "·"} <strong lang="en">${location.englishName}</strong> · ${location.name}</span>`).join("")}</div><button type="button" class="primary-command full-command" data-action="view" data-view="explore">Explore · 去地图探查</button></div>`}</aside></section>`;
+}
+
+function renderBattleIntel(stage) {
+  const intel = BATTLE_INTEL[stage];
+  const clue = intel.mode === "listen"
+    ? `<button type="button" class="sound-command" data-action="speak-audio" data-phrase="${intel.phrase}">▶ Listen to the scout</button><button type="button" class="text-clue" data-action="reveal-listening">Read clue · 看文字线索</button>${ui.clueShown || ui.battleAttempts && ui.feedback ? `<p lang="en" class="review-clue">${intel.phrase}</p>` : ""}`
+    : `<div class="letter"><span>Scout's Note · 侦察消息</span><p lang="en">${intel.phrase}</p></div><button type="button" class="sound-command" data-action="story-audio" data-phrase="${intel.phrase}">▶ Listen</button>`;
+  return `<div class="intel-card"><span class="eyebrow">Find the clue · 找线索</span>${clue}${ui.translationOpen ? `<p class="prompt-translation">${intel.phraseChinese}</p>` : ""}${languagePrompt(intel.questionEnglish, intel.question)}
+    <div class="answer-list">${intel.answers.map((answer, index) => `<button type="button" class="answer-button" data-action="battle-answer" data-id="${index}" ${intel.mode === "listen" && !ui.heard ? "disabled" : ""}><strong lang="en">${answer.en}</strong>${ui.translationOpen ? `<small>${answer.zh}</small>` : ""}</button>`).join("")}</div>
+    ${ui.feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.feedback)}</p>` : ""}
+    ${ui.battleAttempts >= 2 ? `<button type="button" class="hint-command" data-action="battle-guided">Follow the clue · 跟着线索指挥</button>` : ""}</div>`;
+}
+
+function renderBattleChoices(stage) {
+  return `<p class="task-success"><strong lang="en">You have the clue. Choose your plan.</strong><br>瑄宝拿到了情报，现在决定如何行动。</p><div class="decision-list">${BATTLE_OPTIONS[stage].map(option => `<div class="order-option"><button type="button" class="decision-button" data-action="battle-choice" data-id="${option.id}" ${game.resources.magic < (option.magic ?? 0) ? "disabled" : ""}><strong lang="en">${BATTLE_ENGLISH[option.id]}</strong><span>${option.title} · ${option.detail}</span></button><button type="button" class="order-listen" data-action="story-audio" data-phrase="${BATTLE_ENGLISH[option.id]}." aria-label="听 ${BATTLE_ENGLISH[option.id]}">▶</button></div>`).join("")}</div>`;
+}
+
+function renderBattleOutcome() {
+  const outcome = game.battle.outcome;
+  const title = outcome === "alliance" ? "盟友伸出了援手" : outcome === "hold" ? "小城守住了渡口" : "大家有序退回城中";
+  const englishTitle = outcome === "alliance" ? "Friends Help Us" : outcome === "hold" ? "The Ferry Is Safe" : "We Go Home";
+  const story = outcome === "alliance" ? "之前建立的信任发挥了作用。各方仍有自己的目标，但这一次愿意共同保护通路。" : outcome === "hold" ? "瑄宝的准备让防线稳住。守住渡口之后，仍要照顾受战事影响的人。" : "瑄宝保存了力量，带大家退回小城。道路与城门需要修复，故事仍能继续。";
+  const english = outcome === "alliance" ? "Our friends help us keep the road safe." : outcome === "hold" ? "Our city keeps the bridge safe." : "We go home and help our people.";
+  const aftermath = `${game.battle.peopleSafe ? "Most people are home." : "Some people still need help."} ${game.city.damage ? "The city needs repair." : "The city is safe."}`;
+  return `<div class="battle-content"><span class="eyebrow">After the Battle · 瑄宝改写的故事</span><h2 class="dual-title">${bilingualTitle(englishTitle, title)}</h2><div class="outcome-english"><p lang="en">${english} ${aftermath}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${english} ${aftermath}">▶ Listen</button></div><p>${story}</p><div class="aftermath-list"><span>${game.battle.peopleSafe ? "居民大多安全回城" : "部分居民仍需照料与安置"}</span><span>${game.city.damage ? "城门和街道需要修复" : "城门仍可继续守护小城"}</span></div>
+    ${game.historyPath ? `<div class="chapter-result"><span class="eyebrow">第一章已完成</span><h3 class="dual-title">${bilingualTitle(HISTORY_ENGLISH[game.historyPath], HISTORY_PATHS.find(path => path.id === game.historyPath).title)}</h3><p>${escapeHtml(game.history.at(-1))}</p></div><button type="button" class="primary-command full-command" data-action="view" data-view="city">Back to My City · 回到城池</button>`
+      : `<div class="history-decision"><span class="eyebrow">历史节点 · 赤壁前夜</span><h3 class="dual-title">${bilingualTitle("What comes next?", "瑄宝下一步怎么做？")}</h3><p>历史中的各方仍坚持自己的立场。瑄宝可以选一条属于自己的路。</p><div class="decision-list">${HISTORY_PATHS.map(path => `<button type="button" class="decision-button history-option" data-action="history-choice" data-id="${path.id}" ${path.id === "coalition" && game.resources.food < 1 ? "disabled" : ""}>${portrait(path.portrait === "xuanbao" ? "villager" : "ruler", path.portrait === "xuanbao" ? "瑄宝" : path.portrait === "cao" ? "曹操" : "刘备")}<span><strong lang="en">${HISTORY_ENGLISH[path.id]}</strong><small>${path.title} · ${path.detail}</small></span></button>`).join("")}</div></div>`}</div>`;
+}
+
+function renderChronicle() {
+  const done = LOCATIONS.filter(location => game.quests[location.id]).length;
+  return `<section class="chronicle-scene" aria-labelledby="chronicleTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Journey · 城主的记录</span><h1 id="chronicleTitle" class="dual-title">${bilingualTitle("Our Story", "天下纪事")}</h1><p>同一个三国故事，有历史记载、文学演绎，也有瑄宝走出的新道路。</p></div>
+    <div class="chronicle-grid"><section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Three Kinds of Stories", "三种故事")}</h2><div class="source-row"><span class="source-tag fact">史实</span><p>赤壁之战是历史上的重要战役。真实人物各有自己的立场。</p></div><div class="source-row"><span class="source-tag legend">演义</span><p>《三国演义》的精彩桥段属于文学讲述，后续章节会单独标明。</p></div><div class="source-row"><span class="source-tag xuan">瑄宝改写</span><p>独立小城、冰雪魔法和瑄宝的选择属于这个游戏的新故事。</p></div></section>
+      <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("People We Met", "遇见的人物")}</h2><div class="character-list">${CHARACTERS.map(character => `<div class="character-row">${portrait(character.portrait, character.name)}<div><strong>${character.name}</strong><small>${character.side}</small><p>${character.note}</p></div></div>`).join("")}</div></section>
+      <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Our Journey", "小城的足迹")}</h2><p class="record-count">已探查 ${done} 处 · ${game.historyPath ? `第一章：${HISTORY_PATHS.find(path => path.id === game.historyPath).title}` : game.battle.finished ? "等待决定赤壁前夜的道路" : "渡口之战尚未开始"}</p><ol class="history-list">${game.history.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ol></section>
+      <section class="chronicle-section learning-section"><h2 class="dual-title">${bilingualTitle("Words Liana Used", "瑄宝用过的英语")}</h2><p>每个词会在新的消息里再出现。独立用出来后，句子会慢慢变长。</p><div class="word-list">${STORY_WORDS.map(word => {
+        const progress = wordProgress(game, word.id);
+        return `<button type="button" data-action="open-quest" data-id="${word.location}"><strong lang="en">${word.id}</strong><span>${word.meaning}</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></button>`;
+      }).join("")}</div></section>
+      <section class="chronicle-section parent-note"><h2 class="dual-title">${bilingualTitle("For Parents & Privacy", "家长与隐私")}</h2><p>进度只保存在当前浏览器。游戏不会保存录音，也不会建立儿童账号。口语识别由 Safari 提供，启用时需允许麦克风；浏览器服务可能处理语音数据。</p><p>本章是可玩内测内容，历史节点与故事分支后续会继续扩展。</p><button type="button" class="quiet-command" data-action="reset">Start over · 重新开始本章</button></section>
+    </div></section>`;
+}
+
+function renderRename() {
+  return `<div class="modal-backdrop"><form id="renameForm" class="rename-dialog" role="dialog" aria-modal="true" aria-labelledby="renameTitle"><h2 id="renameTitle" class="dual-title">${bilingualTitle("Name your city", "为小城命名")}</h2><label for="cityNameInput">City name · 城池名字</label><p class="rename-hint">Try an English name, like <span lang="en">Liana's City</span>. · 试着用英文给城池起名。</p><input id="cityNameInput" name="cityName" maxlength="24" placeholder="Liana's City" value="${escapeHtml(game.cityName)}" required><div class="dialog-actions"><button type="button" class="secondary-command" data-action="cancel-rename">Cancel · 取消</button><button type="submit" class="primary-command">Save name · 保存</button></div></form></div>`;
+}
+
+function showView(view) {
+  cancelSpeech();
+  ui.view = view;
+  ui.quest = null;
+  ui.selectedType = null;
+  ui.selectedBuilding = null;
+  ui.movingId = null;
+  ui.pendingDecision = null;
+  ui.feedback = "";
+  ui.translationOpen = false;
+  ui.clueShown = false;
+  render();
+}
+
+function startQuest(id) {
+  cancelSpeech();
+  ui.view = "explore";
+  ui.quest = id;
+  ui.questStep = game.quests[id] ? "review" : "language";
+  ui.attempts = 0;
+  ui.feedback = "";
+  ui.transcript = "";
+  ui.reviewDone = false;
+  ui.heard = false;
+  ui.clueShown = false;
+  ui.pendingDecision = null;
+  ui.translationOpen = false;
+  render();
+}
+
+function savePractice(words, mode, outcome) {
+  let next = game;
+  for (const word of Array.isArray(words) ? words : [words]) next = recordPractice(next, word, mode, outcome);
+  saveGame(next);
+}
+
+function acceptAnswer(answerId) {
+  const quest = QUESTS[ui.quest];
+  const answer = quest.answers.find(item => item.id === answerId);
+  if (answer?.correct) {
+    ui.questStep = "decision";
+    ui.feedback = "";
+    savePractice(quest.focusWord, LOCATIONS.find(item => item.id === ui.quest).skill, ui.attempts ? "assisted" : "independent");
+    announce("瑄宝听懂了线索。现在由你决定。 ");
+  } else {
+    ui.attempts += 1;
+    ui.feedback = ui.attempts === 1 ? "再看或再听一次，线索就在里面。" : quest.hint;
+    render();
+  }
+}
+
+function answerReview(word) {
+  const review = REVIEWS[ui.quest];
+  if (word === review.word) {
+    ui.reviewDone = true;
+    ui.feedback = "瑄宝把这个词用在了新的故事里。";
+    savePractice(review.word, review.mode, ui.attempts ? "assisted" : "independent");
+  } else {
+    ui.attempts += 1;
+    ui.feedback = ui.attempts < 2 ? "再听或再读一次，熟悉的词就在消息里。" : `线索里的词是 ${review.word}。可以照着再试一次。`;
+    render();
+  }
+}
+
+function finishBattleIntel(outcome) {
+  const stage = game.battle.stage;
+  const intel = BATTLE_INTEL[stage];
+  ui.battleIntelStage = stage;
+  ui.battleAttempts = 0;
+  ui.heard = false;
+  ui.feedback = "";
+  savePractice(intel.words, intel.mode, outcome);
+}
+
+function answerBattleIntel(index) {
+  if (index === BATTLE_INTEL[game.battle.stage].correct) {
+    finishBattleIntel(ui.battleAttempts ? "assisted" : "independent");
+  } else {
+    ui.battleAttempts += 1;
+    ui.feedback = ui.battleAttempts < 2 ? "再看或再听一次，找出消息里的关键词。" : `消息是“${BATTLE_INTEL[game.battle.stage].phrase}”。可以照着线索再选。`;
+    render();
+  }
+}
+
+function finishDecision(decisionId) {
+  if (ui.quest === "village" || ui.quest === "ferry") {
+    ui.pendingDecision = decisionId;
+    ui.questStep = "execute";
+    ui.attempts = 0;
+    ui.feedback = "";
+    ui.heard = false;
+    render();
+    return;
+  }
+  commitDecision(decisionId);
+}
+
+function commitDecision(decisionId = ui.pendingDecision, outcome = null) {
+  let next = finishQuest(game, ui.quest, decisionId);
+  if (!next) { announce("城中物资还不够，换一种办法试试。"); return; }
+  if (outcome && ui.quest === "ferry") next = recordPractice(next, "boat", "write", outcome);
+  if (outcome && ui.quest === "village" && decisionId === "food") next = recordPractice(next, "food", "speak", outcome);
+  ui.pendingDecision = null;
+  ui.questStep = "outcome";
+  ui.feedback = next.history.at(-1);
+  saveGame(next);
+}
+
+function guidedExecution() {
+  if (ui.quest === "village") { commitDecision(ui.pendingDecision, "guided"); announce("瑄宝跟读了指令，队伍出发。下次再试着独立说。 "); }
+  else if (ui.quest === "ferry") { commitDecision(ui.pendingDecision, "guided"); announce("跟着线索记好了船只，下次再独立拼写。 "); }
+}
+
+function speakEnglish(phrase) {
+  if (!("speechSynthesis" in window)) { announce("此浏览器暂时不能播放语音，可以看文字线索。"); return false; }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(phrase);
+  utterance.lang = "en-US";
+  utterance.rate = 0.82;
+  window.speechSynthesis.speak(utterance);
+  return true;
+}
+
+function revealListening() {
+  ui.heard = true;
+  ui.clueShown = true;
+  if (ui.view === "battle") ui.battleAttempts = Math.max(1, ui.battleAttempts);
+  else ui.attempts = Math.max(1, ui.attempts);
+  render();
+}
+
+function cancelSpeech() {
+  if (speechTimeout) clearTimeout(speechTimeout);
+  speechTimeout = null;
+  const active = recognition;
+  recognition = null;
+  ui.listening = false;
+  active?.abort();
+}
+
+function startSpeechRecognition() {
+  if (ui.listening) {
+    cancelSpeech();
+    ui.feedback = "已停止收听，准备好后再试一次。";
+    render();
+    return;
+  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    ui.feedback = "这个浏览器暂不支持英语语音识别。可以听一遍、跟读后继续故事。";
+    ui.attempts = 2;
+    render();
+    return;
+  }
+  window.speechSynthesis?.cancel();
+  cancelSpeech();
+  const active = new Recognition();
+  recognition = active;
+  active.lang = "en-US";
+  active.continuous = false;
+  active.interimResults = false;
+  active.maxAlternatives = 3;
+  const finishListening = () => {
+    if (recognition !== active) return false;
+    recognition = null;
+    if (speechTimeout) clearTimeout(speechTimeout);
+    speechTimeout = null;
+    ui.listening = false;
+    return true;
+  };
+  active.onresult = event => {
+    if (!finishListening()) return;
+    const alternatives = Array.from(event.results[0], item => item.transcript);
+    ui.transcript = alternatives[0] || "";
+    const execution = ui.quest === "village" && ui.questStep === "execute";
+    const phrase = execution ? QUESTS.village.choices.find(item => item.id === ui.pendingDecision)?.english : null;
+    if (alternatives.some(text => speechMatches(text, execution ? [phrase] : QUESTS.camp.accepted))) {
+      if (execution) { commitDecision(ui.pendingDecision, ui.attempts ? "assisted" : "independent"); announce("瑄宝的指令传达了，队伍出发。 "); return; }
+      ui.questStep = "decision";
+      ui.feedback = "";
+      savePractice("help", "speak", ui.attempts ? "assisted" : "independent");
+      announce("瑄宝的请求传达到了。 ");
+    } else {
+      ui.attempts += 1;
+      ui.feedback = `听到了“${ui.transcript}”。听一遍后再说 ${execution ? phrase : "We need help"}。`;
+      render();
+    }
+  };
+  active.onerror = event => {
+    if (!finishListening()) return;
+    const messages = { "not-allowed": "请在 Safari 设置中允许麦克风，再试一次。", "no-speech": "没有听清，再靠近一点说一次。", "network": "语音服务暂时没有连接，请稍后再试。", "service-not-allowed": "请确认 iPad 已开启 Siri 与听写。" };
+    ui.feedback = messages[event.error] || "语音识别暂时没有完成，请再试一次。";
+    ui.attempts += 1;
+    render();
+  };
+  active.onend = () => {
+    if (finishListening()) {
+      ui.feedback = "没有听清，再说一次就好。";
+      ui.attempts += 1;
+      render();
+    }
+  };
+  try {
+    active.start();
+    ui.listening = true;
+    ui.feedback = "";
+    ui.transcript = "";
+    speechTimeout = setTimeout(() => {
+      if (!finishListening()) return;
+      active.abort();
+      ui.feedback = "收听时间到了。可以再说一次，也可以跟着线索继续。";
+      ui.attempts += 1;
+      render();
+    }, 10000);
+    render();
+  } catch {
+    finishListening();
+    ui.feedback = "麦克风暂时无法启动，请再试一次。";
+    ui.attempts += 1;
+    render();
+  }
+}
+
+function setupWritingPad() {
+  const canvas = document.getElementById("writingPad");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  context.lineWidth = 7;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = "#22565c";
+  let drawing = false;
+  const point = event => {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: (event.clientX - bounds.left) * canvas.width / bounds.width, y: (event.clientY - bounds.top) * canvas.height / bounds.height };
+  };
+  canvas.addEventListener("pointerdown", event => {
+    drawing = true;
+    canvas.setPointerCapture(event.pointerId);
+    const { x, y } = point(event);
+    context.beginPath(); context.moveTo(x, y); context.lineTo(x + 0.1, y + 0.1); context.stroke();
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!drawing) return;
+    const { x, y } = point(event);
+    context.lineTo(x, y); context.stroke();
+  });
+  canvas.addEventListener("pointerup", () => { drawing = false; });
+  canvas.addEventListener("pointercancel", () => { drawing = false; });
+}
+
+function selectBuilding(id) {
+  ui.selectedBuilding = id;
+  ui.selectedType = null;
+  ui.movingId = null;
+  render();
+}
+
+function placeAt(slot) {
+  const next = ui.movingId ? moveBuilding(game, ui.movingId, slot) : ui.selectedType ? placeBuilding(game, ui.selectedType, slot) : null;
+  if (!next) {
+    if (ui.selectedType || ui.movingId) announce("这里暂时不能放置，换一处试试。 ");
+    return;
+  }
+  const message = ui.movingId ? "建筑已经搬到新位置。" : `${BUILDINGS[ui.selectedType].englishName} is ready! ${BUILDINGS[ui.selectedType].name}建好了。`;
+  ui.movingId = null;
+  ui.selectedType = null;
+  ui.selectedBuilding = null;
+  saveGame(next);
+  announce(message);
+}
+
+root.addEventListener("click", event => {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  const action = target.dataset.action;
+  if (action === "view") showView(target.dataset.view);
+  else if (action === "accept-seal") { const next = structuredClone(game); next.chapterSeen = true; saveGame(next); }
+  else if (action === "rename") { ui.renameOpen = true; render(); document.getElementById("cityNameInput")?.focus(); }
+  else if (action === "cancel-rename") { ui.renameOpen = false; render(); }
+  else if (action === "palette") { ui.palette = target.dataset.palette; ui.selectedType = null; ui.selectedBuilding = null; ui.movingId = null; render(); }
+  else if (action === "select-palette-item") { ui.selectedType = target.dataset.type; ui.selectedBuilding = null; ui.movingId = null; render(); }
+  else if (action === "cancel-placement") { ui.selectedType = null; ui.movingId = null; render(); }
+  else if (action === "select-building") selectBuilding(Number(target.dataset.id));
+  else if (action === "move-building") { ui.movingId = Number(target.dataset.id); ui.selectedBuilding = null; render(); announce("选一处空地，把建筑搬过去。 "); }
+  else if (action === "place-slot") placeAt(Number(target.dataset.slot));
+  else if (action === "repair-city") { const next = repairCity(game); if (next) { saveGame(next); announce("城门和街道修好了。 "); } }
+  else if (action === "open-quest") startQuest(target.dataset.id);
+  else if (action === "close-quest") { ui.quest = null; ui.feedback = ""; ui.translationOpen = false; render(); }
+  else if (action === "answer") acceptAnswer(target.dataset.id);
+  else if (action === "review-answer") answerReview(target.dataset.id);
+  else if (action === "review-guided") { ui.reviewDone = true; ui.feedback = "这次跟着线索完成了，下次再试着自己用。"; savePractice(REVIEWS[ui.quest].word, REVIEWS[ui.quest].mode, "guided"); }
+  else if (action === "execute-guided") guidedExecution();
+  else if (action === "back-to-decision") { cancelSpeech(); ui.questStep = "decision"; ui.pendingDecision = null; ui.feedback = ""; render(); }
+  else if (action === "battle-answer") answerBattleIntel(Number(target.dataset.id));
+  else if (action === "battle-guided") finishBattleIntel("guided");
+  else if (action === "story-audio") speakEnglish(target.dataset.phrase);
+  else if (action === "show-translation") {
+    ui.translationOpen = true;
+    if (ui.view === "battle" && canStartBattle(game) && ui.battleIntelStage !== game.battle.stage) ui.battleAttempts = Math.max(1, ui.battleAttempts);
+    if (ui.view === "explore" && ui.quest && ["language", "review"].includes(ui.questStep)) ui.attempts = Math.max(1, ui.attempts);
+    render();
+  }
+  else if (action === "speak-audio") {
+    const played = speakEnglish(target.dataset.phrase);
+    if (ui.view === "battle" && game.battle.stage === 1 && ui.battleIntelStage !== 1 ||
+      ui.view === "explore" && ui.quest === "ferry" && ui.questStep === "language" ||
+      ui.view === "explore" && ui.questStep === "review" && REVIEWS[ui.quest].mode === "listen" ||
+      ui.view === "explore" && ui.quest === "village" && ui.questStep === "execute") {
+      ui.heard = true;
+      if (!played) revealListening();
+      else render();
+    }
+  }
+  else if (action === "reveal-listening") revealListening();
+  else if (action === "start-speaking") startSpeechRecognition();
+  else if (action === "guided-continue") { ui.questStep = "decision"; ui.feedback = ""; savePractice(QUESTS[ui.quest].focusWord, LOCATIONS.find(item => item.id === ui.quest).skill, "guided"); announce("跟着线索继续，之后还有机会再练。 "); }
+  else if (action === "quest-decision") finishDecision(target.dataset.id);
+  else if (action === "battle-choice") { const next = chooseBattle(game, target.dataset.id); if (next) { ui.battleAttempts = 0; ui.heard = false; ui.clueShown = false; ui.translationOpen = false; saveGame(next); announce(next.battle.finished ? "战役结束，回城看看大家。" : "决定已做出，局势继续变化。 "); } }
+  else if (action === "history-choice") { const next = chooseHistoricalPath(game, target.dataset.id); if (next) { saveGame(next); announce("瑄宝的决定已经写入天下纪事。"); } }
+  else if (action === "clear-pad") { const canvas = document.getElementById("writingPad"); canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height); }
+  else if (action === "reset" && confirm("要清除这台设备上的本章进度，重新开始吗？")) { ui.view = "city"; ui.quest = null; ui.battleIntelStage = null; ui.heard = false; saveGame(newGame()); announce("本章已重新开始。 "); }
+});
+
+root.addEventListener("submit", event => {
+  if (event.target.id === "renameForm") {
+    event.preventDefault();
+    const name = event.target.cityName.value.trim().slice(0, 24);
+    if (!name) return;
+    const next = structuredClone(game);
+    next.cityName = name;
+    ui.renameOpen = false;
+    saveGame(next);
+    announce(`Your city is now ${name}. 小城改名成功。`);
+  }
+  if (event.target.id === "wordForm") {
+    event.preventDefault();
+    const word = event.target.word.value.trim().toLowerCase();
+    if (word === "wood") { ui.questStep = "decision"; ui.feedback = ""; savePractice("wood", "write", ui.attempts ? "assisted" : "independent"); announce("物资单写好了，接下来决定带什么回城。 "); }
+    else { ui.attempts += 1; ui.feedback = ui.attempts === 1 ? "再想一想木材的英文。" : QUESTS.grove.hint; render(); }
+  }
+  if (event.target.id === "reviewWordForm") {
+    event.preventDefault();
+    answerReview(event.target.word.value.trim().toLowerCase());
+  }
+  if (event.target.id === "executeWordForm") {
+    event.preventDefault();
+    if (event.target.word.value.trim().toLowerCase() === "boat") { commitDecision(ui.pendingDecision, ui.attempts ? "assisted" : "independent"); announce("物资单写好了，渡口计划开始执行。 "); }
+    else { ui.attempts += 1; ui.feedback = ui.attempts < 2 ? "想想刚才赵云提到的船。" : "船的英文是 boat。可以照着写一次。"; render(); }
+  }
+});
+
+render();

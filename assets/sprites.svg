@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <symbol id="hall" viewBox="0 0 120 100">
+    <path d="M16 79h88v16H16z" fill="#8f6b53"/><path d="M23 54h74v27H23z" fill="#e7d9bd" stroke="#5e6257" stroke-width="3"/>
+    <path d="M11 56 26 38h68l15 18-10 5-12-10H33L21 61z" fill="#365b55" stroke="#263f3b" stroke-width="3"/>
+    <path d="M26 38 39 20h42l13 18z" fill="#7cb8ba" stroke="#2c6570" stroke-width="3"/><path d="M34 24 45 9h31l10 15z" fill="#d4e9df" stroke="#6fa9b5" stroke-width="3"/>
+    <path d="M49 59h22v22H49z" fill="#ac5840"/><path d="M59 59v22" stroke="#e9bb80" stroke-width="2"/><path d="M27 62h13v12H27zm53 0h13v12H80z" fill="#b4d6cf"/>
+    <path d="m49 17 12-15 11 15" fill="none" stroke="#eff7ed" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="home" viewBox="0 0 120 100">
+    <path d="M19 54 36 35h49l17 19-8 6-12-12H39L27 60z" fill="#496b5b" stroke="#294c45" stroke-width="3"/>
+    <path d="M28 55h65v33H28z" fill="#d7c2a2" stroke="#6b5c4f" stroke-width="3"/><path d="M54 65h17v23H54z" fill="#9d5c48"/><path d="M34 64h12v12H34zm46 0h11v12H80z" fill="#a6d2d0"/>
+    <path d="m33 36 14-13h28l12 13" fill="none" stroke="#d5ece6" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="farm" viewBox="0 0 120 100">
+    <path d="M11 78 61 64l49 14-49 18z" fill="#b58953" stroke="#7b6342" stroke-width="3"/>
+    <path d="M26 70c9 5 17 5 27 1m6-7c8 8 15 8 27 5M24 82c14 5 26 5 38 0m11 3c9 3 17 3 28 0" fill="none" stroke="#e3c57b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M58 28v45m-24-22V29m51 27V33" stroke="#537346" stroke-width="5"/><path d="m57 34-11-14m12 17 13-13M34 36 24 23m61 19 12-17" stroke="#e9d99d" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="gate" viewBox="0 0 120 100">
+    <path d="M11 52h98v39H11z" fill="#a59d87" stroke="#5e6661" stroke-width="3"/><path d="M14 50 25 36h70l11 14z" fill="#435d54" stroke="#2b403b" stroke-width="3"/>
+    <path d="M42 92V65a18 18 0 0 1 36 0v27" fill="#5b4b40" stroke="#392e29" stroke-width="3"/><path d="M22 63h13v15H22zm65 0h13v15H87z" fill="#8ec4c8"/>
+    <path d="m31 39 10-8h39l9 8" fill="none" stroke="#c9e5df" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="granary" viewBox="0 0 120 100">
+    <path d="M22 52h76v37H22z" fill="#c6a579" stroke="#705943" stroke-width="3"/><path d="M13 53 33 31h54l20 22-9 5-14-15H36L22 58z" fill="#52715d" stroke="#344d43" stroke-width="3"/>
+    <path d="M44 61h32v28H44z" fill="#aa7155"/><path d="M60 61v28M44 73h32" stroke="#e7c590" stroke-width="3"/><path d="M29 62h9v13h-9zm53 0h9v13h-9z" fill="#e3d4ad"/>
+    <path d="M44 30h32" stroke="#d8ece4" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="clinic" viewBox="0 0 120 100">
+    <path d="M23 51h74v38H23z" fill="#e2d7bc" stroke="#6c675c" stroke-width="3"/><path d="M14 52 32 34h55l19 18-10 5-13-12H36L23 57z" fill="#54827d" stroke="#365f5d" stroke-width="3"/>
+    <path d="M53 59h16v30H53z" fill="#ad6049"/><path d="M60 56v-14m-8 7h16" stroke="#b9443b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M30 64h14v11H30zm48 0h13v11H78z" fill="#aad9d3"/>
+  </symbol>
+  <symbol id="market" viewBox="0 0 120 100">
+    <path d="M18 45h84v43H18z" fill="#d0b38f" stroke="#6b5e50" stroke-width="3"/><path d="M10 46 28 24h65l18 22-12 8-10-13H31L21 54z" fill="#b85c45" stroke="#793c34" stroke-width="3"/>
+    <path d="M26 54v34m24-34v34m25-34v34m20-34v34" stroke="#725348" stroke-width="4"/><path d="M23 66h72" stroke="#e6cc9e" stroke-width="4"/>
+    <path d="M56 17h24" stroke="#d8eae1" stroke-width="5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="tower" viewBox="0 0 120 100">
+    <path d="M35 86 42 41h36l7 45z" fill="#9ea393" stroke="#596c65" stroke-width="3"/><path d="M28 43 42 25h36l14 18-9 7-10-13H47L37 50z" fill="#385e59" stroke="#244846" stroke-width="3"/>
+    <path d="M48 48h24v15H48z" fill="#b5d9d2"/><path d="M56 71h12v15H56z" fill="#655549"/><path d="M43 24 54 11h14l10 13" fill="none" stroke="#b8dfdc" stroke-width="5"/>
+  </symbol>
+  <symbol id="dock" viewBox="0 0 120 100">
+    <path d="M8 85c15-9 26-9 42 0s29 9 43 0 17-9 26-4" fill="none" stroke="#4d9bab" stroke-width="9"/>
+    <path d="M12 55h96v12H12z" fill="#9a704f"/><path d="M28 65v22m28-22v22m38-22v22" stroke="#684c3c" stroke-width="6"/>
+    <path d="M68 51V17m0 0 31 22H68" fill="#e3ebe2" stroke="#437b83" stroke-width="3"/><path d="M20 40h28l-4 12H24z" fill="#aa6248"/>
+  </symbol>
+  <symbol id="garden" viewBox="0 0 120 100">
+    <ellipse cx="60" cy="81" rx="49" ry="13" fill="#8fa590" stroke="#658077" stroke-width="3"/>
+    <path d="M60 17 42 46l18 26 18-26z" fill="#a6d5d4" stroke="#477d89" stroke-width="3"/><path d="M60 18v55M42 46h36" stroke="#e4f1e9" stroke-width="3"/>
+    <path d="M23 77V55m0 0-10-12m10 9 10-14M94 77V53m0 0-9-13m9 9 9-13" stroke="#446f60" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="23" cy="46" r="11" fill="#c5d9ca"/><circle cx="94" cy="43" r="10" fill="#d8e5d7"/>
+  </symbol>
+  <symbol id="lamp" viewBox="0 0 120 100">
+    <path d="M58 79V30" stroke="#684f43" stroke-width="6"/><path d="M42 36 60 17l18 19-8 26H50z" fill="#a4d8d6" stroke="#5b8991" stroke-width="3"/>
+    <path d="M60 27v30m-14-21h28" stroke="#f5f5d7" stroke-width="4"/><path d="M38 81h44" stroke="#6d5949" stroke-width="8" stroke-linecap="round"/>
+    <path d="m60 8 4 7h-8z" fill="#e8c67a"/>
+  </symbol>
+  <symbol id="flag" viewBox="0 0 120 100">
+    <path d="M42 86V16" stroke="#694b3d" stroke-width="7" stroke-linecap="round"/><path d="M47 19 91 27 82 49 91 70 47 63z" fill="#a84c3c" stroke="#e1bf78" stroke-width="3"/>
+    <path d="M70 32v26m-12-13h24m-20-9 16 18m0-18L62 54" stroke="#d8e9de" stroke-width="3"/><path d="M24 88h38" stroke="#7f664e" stroke-width="8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="village" viewBox="0 0 120 100"><use xlink:href="#home"/><path d="M12 88h92" stroke="#54765b" stroke-width="8" stroke-linecap="round"/></symbol>
+  <symbol id="ferry" viewBox="0 0 120 100"><use xlink:href="#dock"/></symbol>
+  <symbol id="camp" viewBox="0 0 120 100"><use xlink:href="#flag"/><path d="M20 87h80" stroke="#6b8161" stroke-width="8" stroke-linecap="round"/></symbol>
+  <symbol id="grove" viewBox="0 0 120 100"><use xlink:href="#garden"/></symbol>
+  <symbol id="sage" viewBox="0 0 100 100">
+    <circle cx="50" cy="49" r="44" fill="#b8d4c5"/><path d="M17 91c3-23 17-30 33-30s30 7 33 30" fill="#536d5f"/>
+    <ellipse cx="50" cy="45" rx="20" ry="25" fill="#e1bd9b"/><path d="M26 35c5-27 43-32 50 0-15-9-34-7-50 0Z" fill="#343e3c"/>
+    <path d="M28 23h44l-8-15H36z" fill="#254c4b"/><path d="M41 47h5m11 0h5" stroke="#3c3431" stroke-width="3" stroke-linecap="round"/>
+    <path d="M45 57c4 3 7 3 11 0" fill="none" stroke="#8b6554" stroke-width="2"/>
+  </symbol>
+  <symbol id="general" viewBox="0 0 100 100">
+    <circle cx="50" cy="49" r="44" fill="#c5d5d0"/><path d="M15 91c5-25 16-31 35-31s31 7 35 31" fill="#506c78" stroke="#a5b6af" stroke-width="4"/>
+    <ellipse cx="50" cy="46" rx="20" ry="25" fill="#dcaa82"/><path d="M30 28c3-19 36-25 41-1l-4 11-35-3Z" fill="#34454b"/>
+    <path d="M26 30 50 9l24 21-6 9H32Z" fill="#6d8991" stroke="#34454b" stroke-width="3"/><path d="M50 11V2" stroke="#c9dbe1" stroke-width="4"/>
+    <path d="M40 47h6m11 0h6" stroke="#352e2a" stroke-width="3" stroke-linecap="round"/><path d="M45 58c4 3 7 3 11 0" fill="none" stroke="#8a5d4a" stroke-width="2"/>
+  </symbol>
+  <symbol id="ruler" viewBox="0 0 100 100">
+    <circle cx="50" cy="49" r="44" fill="#e0c7a4"/><path d="M15 91c3-23 15-31 35-31s32 8 35 31" fill="#9c5542"/>
+    <ellipse cx="50" cy="45" rx="20" ry="25" fill="#dfb393"/><path d="M27 36c2-29 43-32 46 0l-8-7H34Z" fill="#383b37"/>
+    <path d="M25 24h50l-8-13H33z" fill="#3e5752" stroke="#a98456" stroke-width="3"/><path d="M40 46h6m11 0h6" stroke="#382f2b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M40 60c5 8 15 8 20 0" fill="none" stroke="#5c4940" stroke-width="3"/>
+  </symbol>
+  <symbol id="rival" viewBox="0 0 100 100">
+    <circle cx="50" cy="49" r="44" fill="#d5c7b2"/><path d="M15 91c5-24 17-31 35-31s30 7 35 31" fill="#6d4e48"/>
+    <ellipse cx="50" cy="46" rx="20" ry="25" fill="#d5a47f"/><path d="M27 35c4-29 41-33 46 0l-9-8H36Z" fill="#282e30"/>
+    <path d="M22 26h56l-9-17H31z" fill="#303c43" stroke="#a57d52" stroke-width="3"/><path d="M39 46h7m11 0h7" stroke="#312c2b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M43 60c5-3 10-3 15 0" fill="none" stroke="#64493b" stroke-width="3"/>
+  </symbol>
+  <symbol id="villager" viewBox="0 0 100 100">
+    <circle cx="50" cy="49" r="44" fill="#d1dbc1"/><path d="M15 91c4-24 18-31 35-31s31 7 35 31" fill="#927a58"/>
+    <ellipse cx="50" cy="46" rx="20" ry="25" fill="#e4b893"/><path d="M27 31c9-22 40-25 46 3-15-8-32-9-46-3Z" fill="#53493d"/>
+    <path d="M26 29q24-19 48 0" fill="none" stroke="#bdab78" stroke-width="10"/><path d="M41 48h5m10 0h5" stroke="#3d342c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M45 58c3 3 7 3 10 0" fill="none" stroke="#8f6955" stroke-width="2"/>
+  </symbol>
+</svg>
