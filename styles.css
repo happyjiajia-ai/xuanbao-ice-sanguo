@@ -187,6 +187,7 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .mic-command { width: 100%; min-height: 60px; padding: 12px; color: #fff7e6; background: #aa4f3c; border: 1px solid #803c30; font-size: 14px; }
 .mic-command.is-listening { background: #4a8886; }
 .voice-note { margin-top: 10px; color: #6a7e72; font-size: 11px; line-height: 1.55; }
+.voice-note .text-clue { display: inline-block; margin: 5px 7px 0 0; }
 .transcript { margin: 12px 0 0; font-size: 12px; color: #3e6256; }
 .transcript span { font-weight: 800; }
 .writing-scene { display: flex; align-items: center; gap: 14px; margin: 12px 0 19px; padding: 8px 14px; background: #e5efe7; }

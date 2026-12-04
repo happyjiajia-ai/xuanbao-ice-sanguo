@@ -7,6 +7,7 @@ import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
 import { renderChapterTwo } from "./chapter-two-view.mjs";
+import { isIOSInAppBrowser } from "./speech-environment.mjs";
 import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs";
 import {
   canEnterChapterTwo, chapterTwoState, nextChapterTwoCard, startChapterTwo,
@@ -199,6 +200,10 @@ function languagePrompt(english, chinese) {
   return `<p class="task-question" lang="en">${escapeHtml(english)}</p>${ui.translationOpen ? `<p class="prompt-translation">${escapeHtml(chinese)}</p>` : ""}`;
 }
 
+function speechBrowserNote() {
+  return `<p class="voice-note">iPad 请用 Safari 地址栏打开游戏；ChatGPT、微信等应用内网页可能无法启用麦克风识别。<button type="button" class="text-clue" data-action="copy-game-link">Copy link · 复制网址</button>游戏不保存录音。</p>`;
+}
+
 function portrait(name, label) {
   const beta = BETA_PORTRAITS[label];
   return `<span class="portrait">${beta ? `<img src="./assets/beta-portraits/${beta}.webp" alt="" loading="lazy">` : art(name, "portrait-art")}<span class="sr-only">${escapeHtml(label)}</span></span>`;
@@ -227,7 +232,7 @@ function render() {
       ${resourceBar()}
     </header>
     <main class="main-stage" id="mainStage">
-      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait }) : renderChronicle()}
+      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : renderChronicle()}
     </main>
     <div class="toast" id="toast" role="status"></div>
     ${ui.renameOpen ? renderRename() : ""}
@@ -377,9 +382,9 @@ function renderLanguageTask(location, quest) {
   if (location.skill === "listen") task = `<div class="listening-scene">${art("dock", "listening-art")}<p lang="en">Listen to Zhao Yun.</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div><button type="button" class="text-clue" data-action="reveal-listening">Read clue · 看文字线索</button>${ui.clueShown || ui.attempts && ui.feedback ? `<p lang="en" class="review-clue">${quest.english}</p>` : ""}
     ${languagePrompt(quest.questionEnglish, quest.questionChinese)}${answers}`;
   if (location.skill === "speak") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="phrase-card"><span lang="en">${quest.english}</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div>
+    ${speechBrowserNote()}
     <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Speak English · 说一句英语"}</button>
-    ${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}
-    <p class="voice-note">语音识别由 iPad 的 Safari 提供。游戏不会保存录音。</p>`;
+    ${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}`;
   if (location.skill === "write") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="writing-scene">${art("granary", "writing-art")}<span>木材 <small>4 个字母</small></span></div>
     <form id="wordForm" class="word-form"><label for="wordInput">Write the word · 写出单词</label><div class="word-row"><input id="wordInput" name="word" type="text" maxlength="12" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="text" placeholder="English word"><button type="submit" class="primary-command">Write · 确认</button></div></form>
     <div class="handwriting"><div class="handwriting-head"><span>也可以用手指或笔练写</span><button type="button" class="quiet-command" data-action="clear-pad">Clear · 擦掉</button></div><canvas id="writingPad" width="600" height="180" aria-label="手写练习区"></canvas></div>`;
@@ -398,6 +403,7 @@ function renderQuestExecution(quest) {
   if (!choice) return "";
   const task = ui.quest === "village"
     ? `<p lang="en">Tell your team your plan.</p><p>向同行的人说出计划，队伍才会出发。</p><div class="phrase-card"><span lang="en">${choice.english}.</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${choice.english}.">▶ Listen</button></div>
+      ${speechBrowserNote()}
       <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
       <button type="button" class="text-clue" data-action="execute-guided" ${!ui.heard && !ui.attempts ? "disabled" : ""}>Repeat and continue · 跟读后继续</button>${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}`
     : `<p lang="en">Write the word in your plan.</p><p>把船只记进渡口的物资单，再执行计划。</p><div class="letter"><span>Plan · 出发记录</span><p lang="en">We need a ____.</p></div>
@@ -656,10 +662,16 @@ function startSpeechRecognition() {
     if (chapterTwoOrder()) { ui.c2Feedback = message; ui.c2Attempts += 1; }
     else { ui.feedback = message; ui.attempts += 1; }
     render();
+    announce(message);
   };
   if (ui.listening) {
     cancelSpeech();
     speechFailure("已停止收听，准备好后再试一次。");
+    return;
+  }
+  if (isIOSInAppBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) {
+    if (!chapterTwoOrder()) ui.attempts = Math.max(1, ui.attempts);
+    speechFailure("应用内网页无法可靠使用语音识别。请复制网址，在 iPad Safari 地址栏打开；也可以先跟读继续。");
     return;
   }
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -676,6 +688,13 @@ function startSpeechRecognition() {
   active.continuous = false;
   active.interimResults = false;
   active.maxAlternatives = 3;
+  const updateMicButton = label => {
+    const button = root.querySelector('.mic-command[data-action="start-speaking"]');
+    if (!button) return;
+    button.textContent = label;
+    button.classList.add("is-listening");
+    button.setAttribute("aria-pressed", "true");
+  };
   const finishListening = () => {
     if (recognition !== active) return false;
     recognition = null;
@@ -683,6 +702,11 @@ function startSpeechRecognition() {
     speechTimeout = null;
     ui.listening = false;
     return true;
+  };
+  active.onstart = () => {
+    if (recognition !== active) return;
+    updateMicButton("正在听… 点击停止");
+    announce("正在听，请读出屏幕上的英语句子。");
   };
   active.onresult = event => {
     if (!finishListening()) return;
@@ -730,9 +754,10 @@ function startSpeechRecognition() {
     speechTimeout = setTimeout(() => {
       if (!finishListening()) return;
       active.abort();
-      speechFailure("收听时间到了。可以再说一次，也可以跟着线索继续。");
-    }, 10000);
-    render();
+      speechFailure("没有收到识别结果。请确认在 iPad Safari 中打开；也可以跟着线索继续。");
+    }, 15000);
+    updateMicButton("等待麦克风… 点击停止");
+    announce("正在请求麦克风。允许后请读出英语句子。");
   } catch {
     finishListening();
     speechFailure("麦克风暂时无法启动，请再试一次。");
@@ -871,6 +896,11 @@ root.addEventListener("click", event => {
   else if (action === "battle-answer") answerBattleIntel(Number(target.dataset.id));
   else if (action === "battle-guided") finishBattleIntel("guided");
   else if (action === "story-audio") speakEnglish(target.dataset.phrase);
+  else if (action === "copy-game-link") {
+    if (!navigator.clipboard?.writeText) { announce("请复制当前网页地址，在 iPad Safari 地址栏打开。"); return; }
+    navigator.clipboard.writeText(location.href).then(() => announce("网址已复制。请打开 iPad Safari，在地址栏粘贴。"),
+      () => announce("复制失败，请手动复制当前网页地址到 Safari。"));
+  }
   else if (action === "show-translation") {
     ui.translationOpen = true;
     if (ui.view === "battle" && canStartBattle(game) && ui.battleIntelStage !== game.battle.stage) ui.battleAttempts = Math.max(1, ui.battleAttempts);

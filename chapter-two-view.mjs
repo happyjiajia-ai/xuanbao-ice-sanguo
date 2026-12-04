@@ -45,7 +45,7 @@ function cardView(card, ui, escapeHtml, review = false) {
 }
 
 function stagePanel(game, ui, helpers) {
-  const { escapeHtml, portrait } = helpers;
+  const { escapeHtml, portrait, speechBrowserNote } = helpers;
   const chapter = chapterTwoState(game);
   const path = CHAPTER_TWO_PATHS[game.historyPath] || CHAPTER_TWO_PATHS.independent;
   const card = nextChapterTwoCard(game);
@@ -65,8 +65,9 @@ function stagePanel(game, ui, helpers) {
   if (stage === "command") return `<div class="quest-content">${dialogue(path.response, path.translation, ui, escapeHtml)}${progress}
     ${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">瑄宝掌握了消息。选择一种护送办法，再亲口传达指令。</p>${options(methods, "c2-method", id => id === "shield" && game.resources.magic < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
   if (stage === "speak") return `<div class="quest-content"><p class="quest-opening">瑄宝已选好办法。请告诉同行的人先派哪艘船。</p><div class="phrase-card"><span lang="en">Send the big boat first.</span><button type="button" class="sound-command" data-action="c2-order-audio">▶ Listen</button></div>
+    <p class="voice-note">也可以说 “Send the boat.”。语音识别失败不会阻断故事。</p>${speechBrowserNote()}
     <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
-    <p class="voice-note">也可以说 “Send the boat.”。语音识别失败不会阻断故事。</p>${ui.c2Feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.c2Feedback)}</p>` : ""}
+    ${ui.c2Feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.c2Feedback)}</p>` : ""}
     <button type="button" class="hint-command" data-action="c2-order-guided" ${!ui.c2Heard && ui.c2Attempts < 1 ? "disabled" : ""}>Repeat and continue · 跟读后继续</button></div>`;
   if (stage === "record") return `<div class="quest-content">${dialogue(chapter.result.peopleSafe ? "The people are home. We found a safe way." : "The people will wait. We will help them again.", "江路行动结束。瑄宝先记录安全路线，再决定回城后做什么。", ui, escapeHtml)}
     <div class="letter"><span>Route sign · 通路牌</span><p lang="en">A ____ way home.</p></div><form id="chapterTwoWordForm" class="word-form"><label for="chapterTwoWordInput">Write safe · 写下“安全”</label><div class="word-row"><input id="chapterTwoWordInput" name="word" type="text" maxlength="12" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="English word"><button type="submit" class="primary-command">Write · 记录</button></div></form>
