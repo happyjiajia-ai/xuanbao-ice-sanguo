@@ -273,6 +273,42 @@ function battleDetails(scene, models, game, geometries) {
   }
 }
 
+function chapterTwoBoat(scene, models, x, z, length, color, people, geometries) {
+  const hull = paint(color, { roughness: .55 });
+  const deck = paint(0xf4d49d);
+  const sail = paint(people ? 0x49aab0 : 0xf2bc56, { side: THREE.DoubleSide });
+  const body = mesh(scene, new THREE.BoxGeometry(people ? 3.1 : 2.4, .55, length), hull, x, .41, z);
+  geometries.push(body.geometry);
+  const floor = mesh(scene, new THREE.BoxGeometry(people ? 2.7 : 2, .09, length - .5), deck, x, .72, z);
+  geometries.push(floor.geometry);
+  const mast = mesh(scene, new THREE.CylinderGeometry(.075, .09, people ? 3.4 : 2.7, 8), deck, x, people ? 2.35 : 2.0, z);
+  geometries.push(mast.geometry);
+  const cloth = mesh(scene, new THREE.PlaneGeometry(people ? 2.2 : 1.7, people ? 1.8 : 1.4), sail, x + .2, people ? 2.55 : 2.2, z);
+  cloth.rotation.y = Math.PI / 2;
+  geometries.push(cloth.geometry);
+  for (const offset of people ? [-1.8, 1.8] : [-1.1, 1.1]) {
+    if (people) {
+      const passenger = villager(offset < 0 ? 0xd17757 : 0x61a5ae);
+      passenger.position.set(x, .76, z + offset);
+      passenger.scale.setScalar(1.2);
+      scene.add(passenger);
+    } else addModel(scene, models, "chest", 1, x, z + offset);
+  }
+}
+
+function chapterTwoDetails(scene, models, game, geometries) {
+  chapterTwoBoat(scene, models, 23, -8, 6, 0xa95b40, true, geometries);
+  chapterTwoBoat(scene, models, 25, 10, 4.4, 0xc58b42, false, geometries);
+  const chapter = game.chapter2;
+  if (chapter?.method === "shield") {
+    for (const [x, z] of [[19, -6], [22, -3], [25, 0]]) {
+      const crystal = mesh(scene, new THREE.OctahedronGeometry(1.2, 0), ice, x, 1.3, z);
+      geometries.push(crystal.geometry);
+    }
+  }
+  if (chapter?.result?.routeOpen) ribbon(scene, [[-13, 7], [-2, 5], [10, 3], [18, 1]], 1.3, safeRoute, .14, geometries);
+}
+
 function mountLandscapeScene(container, mode, game) {
   let renderer;
   try {
@@ -322,8 +358,8 @@ function mountLandscapeScene(container, mode, game) {
     const aspect = width / height;
     const widthSpan = aspect < 1 ? 100 : 110;
     const span = widthSpan / aspect;
-    const focusZ = aspect < 1 ? 28 : mode === "battle" ? 4 : 0;
-    const focusX = aspect < 1 ? 0 : mode === "battle" || aspect < 1.7 ? 8 : 0;
+    const focusZ = aspect < 1 ? 28 : mode === "explore" ? 0 : 4;
+    const focusX = aspect < 1 ? 0 : mode !== "explore" || aspect < 1.7 ? 8 : 0;
     camera.position.set(focusX, 68, 84 + focusZ);
     camera.lookAt(focusX, 0, focusZ);
     camera.left = -widthSpan / 2; camera.right = widthSpan / 2;
@@ -347,6 +383,7 @@ function mountLandscapeScene(container, mode, game) {
     ferry(scene, models);
     residents(scene);
     if (mode === "battle") battleDetails(scene, models, game, geometries);
+    if (mode === "chapter2") chapterTwoDetails(scene, models, game, geometries);
     renderer.domElement.style.visibility = "visible";
     container.classList.add("has-3d");
     draw();
@@ -375,3 +412,4 @@ function mountLandscapeScene(container, mode, game) {
 
 export function mountExploreScene(container) { return mountLandscapeScene(container, "explore", null); }
 export function mountBattleScene(container, game) { return mountLandscapeScene(container, "battle", game); }
+export function mountChapterTwoScene(container, game) { return mountLandscapeScene(container, "chapter2", game); }

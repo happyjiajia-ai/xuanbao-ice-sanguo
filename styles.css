@@ -580,3 +580,49 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .battle-canvas.has-3d .battle-location strong { font-size: 12px; }
   .battle-canvas.has-3d .ferry-location { left: 68%; }
 }
+
+.chapter-two-invite { margin: 12px 0; padding: 12px; background: #e8f4e9; border-left: 4px solid #5aa69a; }
+.chapter-two-invite strong, .chapter-two-invite span { display: block; }
+.chapter-two-invite strong { color: #275e55; font-family: Georgia, serif; font-size: 18px; }
+.chapter-two-invite span { margin-top: 3px; font-size: 11px; font-weight: 800; }
+.chapter-two-invite p { margin: 8px 0; color: #4c6659; font-size: 12px; line-height: 1.5; }
+.chapter-two-scene .scene-heading h1 { color: #fff6d9; }
+.chapter-two-scene .quest-panel { display: block; }
+.chapter-two-scene .realm-home { z-index: 3; }
+.c2-map-label, .c2-map-boat { position: absolute; z-index: 3; padding: 7px 9px; color: #295747; background: #fff9e9e8; border: 2px solid #f0ddae; border-radius: 6px; box-shadow: 0 4px 0 #886a4680, 0 7px 15px #45654e44; font-size: 12px; font-weight: 800; }
+.c2-village-label { left: 12%; top: 58%; }
+.c2-bridge-label { left: 56%; top: 42%; }
+.c2-map-boat { min-width: 115px; text-align: center; font-family: Georgia, serif; font-size: 14px; }
+.c2-map-boat small { display: block; font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }
+.c2-map-boat:disabled { opacity: .88; }
+.c2-map-boat:not(:disabled):hover { background: #e0f4ea; border-color: #4ba6a1; }
+.c2-big-boat { right: 365px; top: 27%; }
+.c2-small-boat { right: 365px; top: 60%; }
+.c2-progress { margin: 14px 0 7px; color: #356b60; font-size: 12px; font-weight: 800; }
+.c2-card { margin: 12px 0; padding-top: 11px; border-top: 1px solid #c5d3bf; }
+.c2-card .sound-command { margin: 9px 0; }
+.c2-card .text-clue { margin: 4px 0 10px 8px; }
+.c2-city-help { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+.c2-city-help > span { width: 100%; color: #49695c; font-size: 11px; font-weight: 800; }
+.c2-city-help small { padding: 5px 7px; color: #376656; background: #e5efe3; border: 1px solid #bad0bb; border-radius: 3px; }
+.c2-boat-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 15px 0; }
+.c2-boat-list button { min-height: 53px; padding: 7px; color: #2b6159; background: #fffdf2; border: 1px solid #b7c8b4; border-radius: 4px; font-size: 12px; font-weight: 800; }
+.c2-boat-list button:hover { background: #e3f3e9; }
+.c2-review-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0; }
+.c2-review-list button { min-width: 0; min-height: 55px; display: grid; gap: 2px; padding: 7px; text-align: left; color: #2b5a4d; background: #fffdf2; border: 1px solid #bbcab6; border-radius: 4px; }
+.c2-review-list strong { font-family: Georgia, serif; font-size: 15px; }
+.c2-review-list small { font-size: 9px; }
+.chapter-two-scene .outcome-english { margin-bottom: 13px; }
+.chapter-two-scene .quest-content > h3 { margin: 18px 0 9px; color: #275849; font-size: 16px; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .chapter-two-scene .quest-panel { max-height: 51%; }
+  .c2-big-boat { left: 49%; right: auto; top: 25%; }
+  .c2-small-boat { left: 52%; right: auto; top: 41%; }
+  .c2-bridge-label { left: 54%; top: 57%; }
+}
+@media (max-width: 600px) {
+  .c2-map-label, .c2-map-boat { padding: 4px 5px; font-size: 10px; }
+  .c2-map-boat { min-width: 83px; }
+  .c2-map-boat small { font-size: 8px; }
+  .c2-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
