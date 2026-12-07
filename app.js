@@ -1,5 +1,6 @@
 import {
   STORAGE_KEY, BUILDINGS, LOCATIONS, SKILL_NAMES, BATTLE_OPTIONS, HISTORY_PATHS,
+  CITY_WORK, DAILY_WORK_LIMIT, householdCount, dailyWorkStatus, dispatchResidents,
   newGame, isValidState, canPlace, placeBuilding, moveBuilding,
   finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
 } from "./game-core.mjs";
@@ -218,6 +219,23 @@ function resourceBar() {
   </div>`;
 }
 
+function gameDay() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(new Date());
+  const value = type => parts.find(part => part.type === type).value;
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
+function renderResidentWork() {
+  const work = dailyWorkStatus(game, gameDay());
+  return `<section class="resident-work" aria-label="居民劳作与寻宝"><div class="work-heading"><span class="eyebrow">Resident Work · 居民劳作</span><strong>今日可派 ${work.remaining} / ${DAILY_WORK_LIMIT} 次</strong></div>
+    <p>派居民种地、收集建材或挖冰晶宝藏。每天恢复 3 次；不玩不会扣物资。</p>
+    <div class="work-actions">${Object.entries(CITY_WORK).map(([type, job]) => `<div class="work-option"><button type="button" data-action="dispatch-work" data-task="${type}" ${!work.remaining || householdCount(game) < job.people ? "disabled" : ""}><strong lang="en">${job.englishName}</strong><small>${job.name} · ${job.people} 户居民 · +${job.amount} ${job.resource === "food" ? "粮食" : job.resource === "material" ? "建材" : "魔力"}</small></button><button type="button" class="work-listen" data-action="story-audio" data-phrase="${job.phrase}" aria-label="听 ${job.englishName}">▶</button></div>`).join("")}</div>
+    ${work.lastTask && work.lastDay === gameDay() ? `<p class="work-last">最近一次：${CITY_WORK[work.lastTask]?.name || "居民劳作"}。${work.remaining ? "还可以继续派遣。" : "明天会恢复派遣次数。"}</p>` : ""}
+    ${game.city.displaced > 0 ? `<p class="work-last">${game.city.displaced} 户居民暂住别处；照料或修复家园后有机会回来。</p>` : ""}
+  </section>`;
+}
+
 function render() {
   unmountTownScene?.();
   unmountTownScene = null;
@@ -282,7 +300,8 @@ function renderCity() {
       <div class="city-canvas ${game.city.damage ? "is-damaged" : ""}">
         <div class="city-grid" role="group" aria-label="城池建造区域">${Array.from({ length: 24 }, (_, slot) => renderTile(slot)).join("")}</div>
         <div class="city-hero"><img src="./assets/beta-portraits/xuanbao-head.webp" alt=""><span>瑄宝 · 城主</span></div>
-        <div class="canvas-sign"><span>城中居民 ${game.city.people + 3} 户</span><span>城防 ${game.city.defense}</span></div>
+        <div class="canvas-sign"><span>城中居民 ${householdCount(game)} 户</span><span>城防 ${game.city.defense}</span></div>
+        ${game.dailyWork?.lastTask && game.dailyWork.day === gameDay() ? `<div class="city-work-result">${game.dailyWork.lastTask === "treasure" ? "❄" : game.dailyWork.lastTask === "farm" ? "✦" : "◆"} ${CITY_WORK[game.dailyWork.lastTask]?.name || "居民劳作"}</div>` : ""}
       </div>
       <div class="scene-footer"><p>${game.chapter2?.stage === "done" ? "江路行动已经写入天下纪事，城池还有新的故事。" : game.battle.finished ? game.city.damage ? "渡口之战后，城门仍待修复。" : "渡口之战后，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
         <button type="button" class="primary-command" data-action="${canEnterChapterTwo(game) ? "start-chapter2" : "view"}" ${canEnterChapterTwo(game) ? "" : 'data-view="explore"'}>${canEnterChapterTwo(game) ? game.chapter2?.stage === "done" ? "Chapter Two · 回看江路" : game.chapter2 ? "Continue · 继续第二章" : "Chapter Two · 开始第二章" : "Explore · 出城探索"} <span aria-hidden="true">→</span></button></div>
@@ -290,6 +309,7 @@ function renderCity() {
     <aside class="side-panel city-panel" aria-label="城池建设">
       <div class="panel-topline"><span class="eyebrow">City Plans · 城主事务</span><strong><span lang="en">${game.chapterSeen || canEnterChapterTwo(game) ? "Build & Decorate" : "Welcome, Liana"}</span><small>${game.chapterSeen || canEnterChapterTwo(game) ? "建设与装点" : "欢迎来到小城"}</small></strong></div>
       ${!game.chapterSeen && !canEnterChapterTwo(game) ? `<div class="arrival-note"><p>瑄宝，城主印已经交到你手中。先为小城添一处喜欢的冰雪装饰，再去看看城外的消息。</p><button type="button" class="secondary-command" data-action="accept-seal">Take the Seal · 接过城主印</button></div>` : ""}
+      ${renderResidentWork()}
       ${canEnterChapterTwo(game) ? `<div class="chapter-two-invite"><strong lang="en">A Safe Way Home</strong><span>第二章 · 江上的归路</span><p>江边居民和两艘船正在等待瑄宝的决定。第一章的城池与人物关系会影响这次行动。</p><button type="button" class="secondary-command full-command" data-action="start-chapter2">${game.chapter2?.stage === "done" ? "Review · 回看第二章" : game.chapter2 ? "Continue · 继续江路" : "Start · 前往江路"}</button></div>` : ""}
       <div class="city-english"><span class="eyebrow">English in the City · 城中英语</span><p lang="en">${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}">▶ Listen</button></div>
       <div class="segmented" role="group" aria-label="建设种类">
@@ -877,6 +897,18 @@ root.addEventListener("click", event => {
   if (action === "start-chapter2" || action.startsWith("c2-")) { handleChapterTwoAction(target); return; }
   if (action === "view") showView(target.dataset.view);
   else if (action === "accept-seal") { const next = structuredClone(game); next.chapterSeen = true; saveGame(next); }
+  else if (action === "dispatch-work") {
+    const job = CITY_WORK[target.dataset.task];
+    const before = householdCount(game);
+    const next = dispatchResidents(game, target.dataset.task, gameDay());
+    if (!next || !job) { announce("今天的派遣次数已用完，或居民人数还不够。"); return; }
+    const panelScroll = root.querySelector(".city-panel")?.scrollTop || 0;
+    const pageScroll = window.scrollY;
+    saveGame(next);
+    root.querySelector(".city-panel")?.scrollTo(0, panelScroll);
+    if (pageScroll) window.scrollTo(0, pageScroll);
+    announce(`居民完成${job.name}，获得${job.amount} ${job.resource === "food" ? "粮食" : job.resource === "material" ? "建材" : "魔力"}。${householdCount(next) > before ? "城里又搬来一户新居民！" : ""}`);
+  }
   else if (action === "rename") { ui.renameOpen = true; render(); document.getElementById("cityNameInput")?.focus(); }
   else if (action === "cancel-rename") { ui.renameOpen = false; render(); }
   else if (action === "palette") { ui.palette = target.dataset.palette; ui.selectedType = null; ui.selectedBuilding = null; ui.movingId = null; render(); }
@@ -968,3 +1000,10 @@ root.addEventListener("submit", event => {
 });
 
 render();
+let renderedGameDay = gameDay();
+setInterval(() => {
+  const today = gameDay();
+  if (today === renderedGameDay) return;
+  renderedGameDay = today;
+  if (ui.view === "city") render();
+}, 60000);

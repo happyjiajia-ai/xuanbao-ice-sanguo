@@ -1,4 +1,5 @@
 import { recordPractice } from "./learning-core.mjs";
+import { changeHouseholds } from "./game-core.mjs";
 import { CHAPTER_TWO_CARDS, CHAPTER_TWO_NEW_WORDS, CHAPTER_TWO_PATHS } from "./chapter-two-content.mjs";
 
 const stages = ["briefing", "village", "ferry", "command", "speak", "record", "outcome", "done"];
@@ -115,6 +116,10 @@ export function completeChapterTwoOrder(state, outcome, longOrder = false) {
     chapter.method === "shield" && chapter.villageChoice === "wait" || hasDock && chapter.method === "guide";
   chapter.result = { peopleSafe, foodDelivered, routeOpen };
   chapter.stage = "record";
+  if (!peopleSafe && changeHouseholds(next, -1) < 0) {
+    next.city.displaced = (next.city.displaced || 0) + 1;
+    next.history.push("江路暂时不稳，一户居民先到安全处暂住，之后可以迎回。");
+  }
   next.history.push(peopleSafe ? "江路行动后，居民大多平安归城。" : "江路行动后，仍有居民等待照料与下一次护送。");
   return next;
 }
@@ -135,7 +140,13 @@ export function finishChapterTwo(state, choice) {
   if (cost && state.resources[cost[0]] < cost[1]) return null;
   const next = structuredClone(state);
   if (cost) next.resources[cost[0]] -= cost[1];
-  if (choice === "care") next.city.people += 1;
+  if (choice === "care") {
+    changeHouseholds(next, 1);
+    if (next.city.displaced > 0) {
+      next.city.displaced -= 1;
+      next.history.push("瑄宝安排照料后，一户暂时迁出的居民回到了小城。");
+    }
+  }
   if (choice === "repair") next.city.route += 1;
   if (next.historyPath === "coalition" && next.chapter2.result.peopleSafe) next.city.trust += 1;
   next.chapter2.aftercare = choice;

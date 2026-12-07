@@ -54,6 +54,48 @@ export const HISTORY_PATHS = [
 
 export const LAND_SLOTS = Array.from({ length: 24 }, (_, slot) => slot).filter(slot => slot % 6 !== 5);
 export const BANK_SLOTS = [4, 10, 16, 22];
+export const DAILY_WORK_LIMIT = 3;
+export const CITY_WORK = {
+  farm: { name: "种地收粮", englishName: "Gather food", phrase: "The people gather food.", people: 1, resource: "food", amount: 2 },
+  wood: { name: "收集木石", englishName: "Collect wood", phrase: "The people collect wood.", people: 1, resource: "material", amount: 2 },
+  treasure: { name: "挖掘冰晶宝藏", englishName: "Dig for crystals", phrase: "The people find an ice crystal.", people: 2, resource: "magic", amount: 1 },
+};
+
+export function householdCount(state) {
+  return Math.max(1, (Number.isFinite(state.city?.people) ? state.city.people : 1) + 3);
+}
+
+export function changeHouseholds(state, amount) {
+  const before = householdCount(state);
+  state.city.people = Math.max(-2, (Number.isFinite(state.city.people) ? state.city.people : 1) + amount);
+  return householdCount(state) - before;
+}
+
+export function dailyWorkStatus(state, day) {
+  const work = state.dailyWork;
+  const sameDay = work?.day === day;
+  const used = sameDay && Number.isInteger(work.used) ? Math.min(DAILY_WORK_LIMIT, Math.max(0, work.used)) : 0;
+  return { used, remaining: DAILY_WORK_LIMIT - used, lastTask: work?.lastTask || null, lastDay: work?.day || null };
+}
+
+export function dispatchResidents(state, task, day) {
+  const job = CITY_WORK[task];
+  if (!job || !/^\d{4}-\d{2}-\d{2}$/.test(day) || householdCount(state) < job.people) return null;
+  const status = dailyWorkStatus(state, day);
+  if (status.remaining < 1 || status.lastDay && day < status.lastDay) return null;
+  const next = structuredClone(state);
+  next.dailyWork = { day, used: status.used + 1, lastTask: task };
+  next.resources[job.resource] += job.amount;
+  next.history.push(`瑄宝派居民${job.name}，获得${job.resource === "food" ? "粮食" : job.resource === "material" ? "建材" : "冰雪魔力"} ${job.amount}。`);
+  if (next.dailyWork.used === DAILY_WORK_LIMIT && !next.city.damage && next.resources.food > 0) {
+    changeHouseholds(next, 1);
+    if (next.city.displaced > 0) {
+      next.city.displaced -= 1;
+      next.history.push("城里有了稳定的劳作与生活，一户暂住别处的居民回来了。");
+    } else next.history.push("城里有了稳定的劳作与生活，一户新居民搬进了瑄宝的王国。");
+  }
+  return next;
+}
 
 export function newGame() {
   return {
@@ -62,6 +104,7 @@ export function newGame() {
     nextId: 5,
     resources: { food: 5, material: 5, magic: 2 },
     city: { people: 1, defense: 1, route: 0, trust: 0, damage: 0 },
+    dailyWork: { day: null, used: 0, lastTask: null },
     buildings: [
       { id: 1, type: "hall", slot: 7 },
       { id: 2, type: "home", slot: 14 },
@@ -170,6 +213,10 @@ export function chooseBattle(state, optionId) {
   const defense = next.city.defense + (preparation === "fortify" ? 2 : 0) +
     (magic === "freeze" ? 2 : 0) + (finale === "hold" ? 1 : 0);
   next.battle.peopleSafe = protection >= 4;
+  if (!next.battle.peopleSafe && changeHouseholds(next, -1) < 0) {
+    next.city.displaced = (next.city.displaced || 0) + 1;
+    next.history.push("有一户居民暂时迁到安全的地方，等小城安稳后可以回来。");
+  }
   next.city.damage = defense >= 4 ? 0 : 1;
   next.battle.outcome = finale === "negotiate" && next.city.trust >= 2
     ? "alliance"
@@ -206,6 +253,11 @@ export function repairCity(state) {
   const next = structuredClone(state);
   next.resources.material -= 2;
   next.city.damage = 0;
+  if (next.city.displaced > 0) {
+    changeHouseholds(next, 1);
+    next.city.displaced -= 1;
+    next.history.push("城门修好后，一户暂时迁出的居民回到了小城。");
+  }
   next.history.push("瑄宝带领居民修复了受损的街道和城门。 ");
   return next;
 }
