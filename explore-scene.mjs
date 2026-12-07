@@ -92,7 +92,7 @@ function addBuilding(scene, models, type, x, z, scale = 1, rotation = 0) {
   return object;
 }
 
-function landscape(scene, models, geometries) {
+function landscape(scene, models, geometries, mode) {
   terrain(scene, geometries);
   const riverLine = [[24, -160], [26, -88], [23, -37], [25, -21], [22, -5], [24, 9], [20, 26], [24, 48], [27, 90], [25, 160]];
   ribbon(scene, riverLine, 13.6, bank, .07, geometries);
@@ -114,7 +114,7 @@ function landscape(scene, models, geometries) {
   path(scene, [[-39, 5], [-45, -5], [-47, -15], [-44, -26]], 1.8, geometries);
   path(scene, [[-4, -24], [4, -28], [12, -27]], 1.6, geometries);
 
-  addModel(scene, models, "bridge", 11.5, 23.5, 2, Math.PI / 2);
+  addModel(scene, models, "bridge", mode === "chapter2" ? 15 : 11.5, 23.5, 2, Math.PI / 2);
   for (const [x, z] of [[16, -11], [15, 12], [31, -15], [32, 16]]) addModel(scene, models, "lotus", 2.2, x, z);
   for (const [x, z] of [[14, -18], [16, -3], [17, 23], [34, -27], [34, 9]]) addModel(scene, models, "bamboo", 3.4, x, z);
   for (const x of [-54, -43, -31, -19, -7, 6, 14]) addModel(scene, models, "bamboo", 3.8, x, -41);
@@ -276,29 +276,61 @@ function battleDetails(scene, models, game, geometries) {
 function chapterTwoBoat(scene, models, x, z, length, color, people, geometries) {
   const hull = paint(color, { roughness: .55 });
   const deck = paint(0xf4d49d);
-  const sail = paint(people ? 0x49aab0 : 0xf2bc56, { side: THREE.DoubleSide });
-  const body = mesh(scene, new THREE.BoxGeometry(people ? 3.1 : 2.4, .55, length), hull, x, .41, z);
-  geometries.push(body.geometry);
-  const floor = mesh(scene, new THREE.BoxGeometry(people ? 2.7 : 2, .09, length - .5), deck, x, .72, z);
-  geometries.push(floor.geometry);
-  const mast = mesh(scene, new THREE.CylinderGeometry(.075, .09, people ? 3.4 : 2.7, 8), deck, x, people ? 2.35 : 2.0, z);
+  const trim = paint(people ? 0x2e8f9a : 0xb7732f);
+  const sail = paint(people ? 0x59bfc5 : 0xf4c45d, { side: THREE.DoubleSide });
+  const boat = new THREE.Group();
+  boat.position.set(x, 0, z);
+  boat.scale.setScalar(1.35);
+  scene.add(boat);
+  const width = people ? 4.5 : 3.5;
+  const stations = [-.5, -.32, 0, .32, .5].map(value => value * length);
+  const halfWidths = [.15, .44, .5, .44, .15].map(value => value * width);
+  const sides = [];
+  const floor = [];
+  const quad = (target, a, b, c, d) => target.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let index = 0; index < stations.length - 1; index++) {
+    const z1 = stations[index], z2 = stations[index + 1];
+    const w1 = halfWidths[index], w2 = halfWidths[index + 1];
+    quad(sides, [-w1, .82, z1], [-w1 * .6, .24, z1], [-w2 * .6, .24, z2], [-w2, .82, z2]);
+    quad(sides, [w1, .82, z1], [w2, .82, z2], [w2 * .6, .24, z2], [w1 * .6, .24, z1]);
+    quad(sides, [-w1 * .6, .24, z1], [-w2 * .6, .24, z2], [w2 * .6, .24, z2], [w1 * .6, .24, z1]);
+    quad(floor, [-w1, .76, z1], [-w2, .76, z2], [w2, .76, z2], [w1, .76, z1]);
+  }
+  for (const [points, material] of [[sides, hull], [floor, deck]]) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    geometry.computeVertexNormals();
+    mesh(boat, geometry, material);
+    geometries.push(geometry);
+  }
+  for (const sign of [-1, 1]) {
+    const rail = new THREE.CatmullRomCurve3(stations.map((at, index) => new THREE.Vector3(sign * halfWidths[index], .91, at)));
+    const geometry = new THREE.TubeGeometry(rail, 20, .11, 6, false);
+    mesh(boat, geometry, trim);
+    geometries.push(geometry);
+  }
+  const mast = mesh(boat, new THREE.CylinderGeometry(.09, .11, people ? 4.2 : 3.5, 8), trim, 0, people ? 2.75 : 2.4, 0);
   geometries.push(mast.geometry);
-  const cloth = mesh(scene, new THREE.PlaneGeometry(people ? 2.2 : 1.7, people ? 1.8 : 1.4), sail, x + .2, people ? 2.55 : 2.2, z);
-  cloth.rotation.y = Math.PI / 2;
+  const cloth = mesh(boat, new THREE.PlaneGeometry(people ? 3.1 : 2.5, people ? 2.5 : 2), sail, .18, people ? 3.05 : 2.7, -.25);
   geometries.push(cloth.geometry);
-  for (const offset of people ? [-1.8, 1.8] : [-1.1, 1.1]) {
+  for (const offset of people ? [-2.8, 2.8] : [-1.9, 1.9]) {
     if (people) {
       const passenger = villager(offset < 0 ? 0xd17757 : 0x61a5ae);
-      passenger.position.set(x, .76, z + offset);
-      passenger.scale.setScalar(1.2);
-      scene.add(passenger);
-    } else addModel(scene, models, "chest", 1, x, z + offset);
+      passenger.position.set(0, .78, offset);
+      passenger.scale.setScalar(1.5);
+      boat.add(passenger);
+    } else boat.add(cityModel("chest", models, 1.4, 0, offset));
   }
+  const wake = mesh(scene, new THREE.RingGeometry(width * .75, width * .9, 32), ripple, x, .16, z);
+  wake.rotation.x = -Math.PI / 2;
+  wake.scale.y = length / width * .62;
+  geometries.push(wake.geometry);
 }
 
 function chapterTwoDetails(scene, models, game, geometries) {
-  chapterTwoBoat(scene, models, 23, -8, 6, 0xa95b40, true, geometries);
-  chapterTwoBoat(scene, models, 25, 10, 4.4, 0xc58b42, false, geometries);
+  chapterTwoBoat(scene, models, 23, -22, 10, 0xa95b40, true, geometries);
+  chapterTwoBoat(scene, models, 25, 18, 7.2, 0xc58b42, false, geometries);
+  for (const [x, z] of [[17, 2], [30, 2]]) addModel(scene, models, "gardenLantern", 2, x, z);
   const chapter = game.chapter2;
   if (chapter?.method === "shield") {
     for (const [x, z] of [[19, -6], [22, -3], [25, 0]]) {
@@ -352,20 +384,31 @@ function mountLandscapeScene(container, mode, game) {
       renderer.render(scene, camera);
     });
   };
+  const positionChapterTwoMarkers = () => {
+    if (mode !== "chapter2" || !container.classList.contains("has-3d")) return;
+    for (const [selector, x, y, z] of [[".c2-big-boat", 23, 1.2, -22], [".c2-small-boat", 25, 1.2, 18], [".c2-bridge-label", 23.5, 2, 2], [".realm-home", -15, 1, -5]]) {
+      const marker = container.querySelector(selector);
+      if (!marker) continue;
+      const point = new THREE.Vector3(x, y, z).project(camera);
+      marker.style.left = `${(point.x + 1) * container.clientWidth / 2}px`;
+      marker.style.top = `${(1 - point.y) * container.clientHeight / 2}px`;
+    }
+  };
   const resize = () => {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     const aspect = width / height;
-    const widthSpan = aspect < 1 ? 100 : 110;
+    const widthSpan = mode === "chapter2" ? aspect < 1 ? 115 : 170 : aspect < 1 ? 100 : 110;
     const span = widthSpan / aspect;
-    const focusZ = aspect < 1 ? 28 : mode === "explore" ? 0 : 4;
-    const focusX = aspect < 1 ? 0 : mode !== "explore" || aspect < 1.7 ? 8 : 0;
+    const focusZ = aspect < 1 ? mode === "chapter2" ? 45 : 28 : mode === "explore" ? 0 : 4;
+    const focusX = mode === "chapter2" ? aspect < 1 ? 10 : 48 : aspect < 1 ? 0 : mode !== "explore" || aspect < 1.7 ? 8 : 0;
     camera.position.set(focusX, 68, 84 + focusZ);
     camera.lookAt(focusX, 0, focusZ);
     camera.left = -widthSpan / 2; camera.right = widthSpan / 2;
     camera.top = span / 2; camera.bottom = -span / 2;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    positionChapterTwoMarkers();
     draw();
   };
   const observer = new ResizeObserver(resize);
@@ -374,7 +417,7 @@ function mountLandscapeScene(container, mode, game) {
 
   loadCityModels().then(models => {
     if (disposed) return;
-    landscape(scene, models, geometries);
+    landscape(scene, models, geometries, mode);
     city(scene, models);
     village(scene, models);
     countryside(scene, models);
@@ -386,6 +429,7 @@ function mountLandscapeScene(container, mode, game) {
     if (mode === "chapter2") chapterTwoDetails(scene, models, game, geometries);
     renderer.domElement.style.visibility = "visible";
     container.classList.add("has-3d");
+    positionChapterTwoMarkers();
     draw();
   }).catch(error => {
     if (disposed) return;
