@@ -7,7 +7,7 @@ import {
 import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=7";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
-import { renderChapterTwo } from "./chapter-two-view.mjs";
+import { renderChapterTwo } from "./chapter-two-view.mjs?v=9";
 import { isIOSInAppBrowser } from "./speech-environment.mjs";
 import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs";
 import {
@@ -135,6 +135,12 @@ const BETA_PORTRAITS = {
 };
 const CITY_THUMBS = { granary: "chest", clinic: "pavilion", market: "table", tower: "gate",
   dock: "bridge", garden: "blossom", lamp: "gardenLantern", flag: "banner" };
+const CHAPTER_TWO_BUILDING_HELP = {
+  granary: "第二章：安置居民免粮",
+  clinic: "第二章：回城照料免粮",
+  tower: "第二章：探查时保护居民",
+  dock: "第二章：分队运粮、打通江路",
+};
 const ui = {
   view: "city", palette: "building", selectedType: null, selectedBuilding: null, buildingAnchor: null,
   movingId: null, quest: null, questStep: "language", attempts: 0,
@@ -345,7 +351,7 @@ function renderPaletteItem(type, item) {
   const owned = game.buildings.filter(building => building.type === type).length;
   const unavailable = owned >= item.limit || game.resources.material < item.cost;
   return `<button type="button" class="palette-item ${ui.selectedType === type ? "is-selected" : ""}" data-action="select-palette-item" data-type="${type}" ${unavailable ? "disabled" : ""}>
-    <img class="palette-art" data-type="${type}" src="${cityThumbnail(type) || `./assets/imperial-china/models/${CITY_THUMBS[type]}.webp`}" alt=""><span><strong lang="en">${item.englishName}</strong><small>${item.name} · ${owned >= item.limit ? "已建成" : item.cost ? `建材 ${item.cost}` : "可自由放置"}</small></span></button>`;
+    <img class="palette-art" data-type="${type}" src="${cityThumbnail(type) || `./assets/imperial-china/models/${CITY_THUMBS[type]}.webp`}" alt=""><span><strong lang="en">${item.englishName}</strong><small>${item.name} · ${owned >= item.limit ? "已建成" : item.cost ? `建材 ${item.cost}` : "可自由放置"}</small>${CHAPTER_TWO_BUILDING_HELP[type] ? `<em>${CHAPTER_TWO_BUILDING_HELP[type]}</em>` : ""}</span></button>`;
 }
 
 function renderExplore() {

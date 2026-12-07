@@ -54,16 +54,28 @@ function stagePanel(game, ui, helpers) {
   const done = stageCards.filter(item => chapter.clues[item.word]).length;
   const progress = stageCards.length ? `<p class="c2-progress">English clues · 英语线索 ${done} / ${stageCards.length}</p>` : "";
   const has = type => game.buildings.some(item => item.type === type);
+  const cityHelp = [["granary", "粮仓", "开场安置居民不花粮食"], ["clinic", "医馆", "回城照料居民不花粮食"],
+    ["tower", "哨塔", "先探查并让居民等待时，帮助他们平安归城"],
+    ["dock", "渡口", "分队引导时也能运到粮食、打通江路"]];
+  const readyNames = cityHelp.filter(([type]) => has(type)).map(([, name]) => name);
+  const cityHelpDetails = `<div class="c2-city-help"><span>做决定前，看看建筑怎样帮忙</span><p>✓ 已建好，○ 还没建。没建齐也能继续；回城可用建材补建。做过渡口故事，不等于建好城里的渡口。</p>${cityHelp.map(([type, name, effect]) => `<small class="${has(type) ? "is-ready" : ""}"><strong>${has(type) ? "✓ 已建" : "○ 未建"} · ${name}</strong><em>${effect}</em></small>`).join("")}<button type="button" class="quiet-command" data-action="view" data-view="city">Back to City · 回城补建</button></div>`;
   if (stage === "briefing") return `<div class="quest-content"><div class="quest-person">${portrait(path.portrait, path.person)}<span><strong>${path.person}</strong><small>${path.side}</small></span></div>${dialogue(path.opening, path.translation, ui, escapeHtml)}
-    <div class="c2-city-help"><span>城中的准备</span>${[["granary", "Granary · 粮仓：安置免粮"], ["clinic", "Clinic · 医馆：回城照料免粮"], ["tower", "Tower · 哨塔：探查预警"], ["dock", "Dock · 渡口：引导船队" ]].map(([type, name]) => `<small>${has(type) ? "✓" : "·"} ${name}</small>`).join("")}</div>${progress}
-    ${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">瑄宝已读懂来信。现在决定先为江路做哪一种准备。</p>${options({ ...plans, care: [plans.care[0], plans.care[1], has("granary") ? "粮仓备粮 · 无需额外粮食" : plans.care[2]] }, "c2-prepare", id => id === "care" && !has("granary") && game.resources.food < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
+    <p class="c2-help-summary">城中已建：${readyNames.join("、") || "暂无"}。其他建筑可回城补建；没建齐也能继续。</p>${progress}
+    ${card ? cardView(card, ui, escapeHtml) : `${cityHelpDetails}<p class="task-success">瑄宝已读懂来信。现在决定先为江路做哪一种准备。</p>${options({ ...plans,
+      care: [plans.care[0], plans.care[1], has("granary") ? "已建粮仓：不花粮食，居民得到照料" : "未建粮仓：花 1 粮食，居民得到照料"],
+      scout: [plans.scout[0], plans.scout[1], has("tower") ? "不耗物资；已有哨塔，之后让居民等待可增加安全保障" : "不耗物资；之后仍需安排安全的护送办法"] },
+      "c2-prepare", id => id === "care" && !has("granary") && game.resources.food < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
   if (stage === "village") return `<div class="quest-content">${dialogue("The people are waiting by the river. Can you help us get home?", "村民正在江边等待。瑄宝要先找到安全的通路。", ui, escapeHtml)}${progress}
     ${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">村民说清了情况。瑄宝决定先请他们等待，还是带他们去桥边。</p>${options({ wait: ["Wait in a safe place", "在安全处等待", "先核对船队"], bridge: ["Go to the bridge", "前往桥边", "先查看江路"] }, "c2-village")}`}</div>`;
   if (stage === "ferry") return `<div class="quest-content">${dialogue("The big boat can carry people. The small boat can carry food.", "大船载人，小船载粮。先核对两艘船，再安排顺序。", ui, escapeHtml)}
     <div class="c2-boat-list"><button type="button" data-action="c2-boat" data-id="big">${chapter.boatsSeen.includes("big") ? "✓" : "○"} Big boat · 大船 · People</button><button type="button" data-action="c2-boat" data-id="small">${chapter.boatsSeen.includes("small") ? "✓" : "○"} Small boat · 小船 · Food</button></div>
-    ${chapter.boatsSeen.length < 2 ? `<p class="voice-note">点地图或上面的两艘船，确认它们分别运送什么。</p>` : `${progress}${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">船队信息核对好了。瑄宝决定先派哪一艘船。</p>${options({ people: ["Send people first", "先护送居民", "粮食随后出发"], food: ["Send food first", "先送出粮食", "居民仍需安排归路"] }, "c2-priority")}`}`}</div>`;
+    ${chapter.boatsSeen.length < 2 ? `<p class="voice-note">点地图或上面的两艘船，确认它们分别运送什么。</p>` : `${progress}${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">船队信息核对好了。瑄宝决定先派哪一艘船。</p>${options({ people: ["Send people first", "先护送居民", "居民可平安归城；粮食可能晚到"], food: ["Send food first", "先送出粮食", "粮食及时抵达；居民还需要安全护送"] }, "c2-priority")}`}`}</div>`;
   if (stage === "command") return `<div class="quest-content">${dialogue(path.response, path.translation, ui, escapeHtml)}${progress}
-    ${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">瑄宝掌握了消息。选择一种护送办法，再亲口传达指令。</p>${options(methods, "c2-method", id => id === "shield" && game.resources.magic < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
+    ${card ? cardView(card, ui, escapeHtml) : `<p class="task-success">瑄宝掌握了消息。选择一种护送办法，再亲口传达指令。没有哨塔或渡口也可以完成。</p>${options({ ...methods,
+      shield: [methods.shield[0], methods.shield[1], "魔力 1 · 保护居民；先让居民等待时还可打通江路"],
+      road: [methods.road[0], methods.road[1], "建材 1 · 打通江路；若开场也先修路，粮食能及时抵达"],
+      guide: [methods.guide[0], methods.guide[1], has("dock") ? "不耗物资 · 已建渡口：分队也能运粮、打通江路" : "不耗物资 · 未建渡口：不会自动运粮或打通江路"] },
+      "c2-method", id => id === "shield" && game.resources.magic < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
   if (stage === "speak") return `<div class="quest-content"><p class="quest-opening">瑄宝已选好办法。请告诉同行的人先派哪艘船。</p><div class="phrase-card"><span lang="en">Send the big boat first.</span><button type="button" class="sound-command" data-action="c2-order-audio">▶ Listen</button></div>
     <p class="voice-note">也可以说 “Send the boat.”。语音识别失败不会阻断故事。</p>${speechBrowserNote()}
     <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
@@ -78,7 +90,7 @@ function stagePanel(game, ui, helpers) {
   const supplies = result.foodDelivered ? "The food is here." : "The food will come later.";
   const route = result.routeOpen ? "The river road is open." : "The river road still needs work.";
   const chinese = `${result.peopleSafe ? "居民大多平安归城。" : "还有居民需要下一次护送与照料。"}${result.foodDelivered ? "粮食及时抵达。" : "粮食将在下一次行动中运到。"}${result.routeOpen ? "江路已经打通。" : "江路还需要修整。"}`;
-  if (stage === "outcome") return `<div class="quest-content"><div class="outcome-english"><p lang="en">${summary} ${supplies} ${route}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${summary} ${supplies} ${route}">▶ Listen</button></div><p class="outcome-text">${chinese} ${path.ending}</p><h3>Back in the City · 回城后先做什么？</h3>${options({ ...aftercare, care: [aftercare.care[0], aftercare.care[1], has("clinic") ? "医馆照料 · 无需额外粮食" : aftercare.care[2]] }, "c2-aftercare", id => id === "care" && !has("clinic") && game.resources.food < 1 || id === "repair" && game.resources.material < 1)}</div>`;
+  if (stage === "outcome") return `<div class="quest-content"><div class="outcome-english"><p lang="en">${summary} ${supplies} ${route}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${summary} ${supplies} ${route}">▶ Listen</button></div><p class="outcome-text">${chinese} ${path.ending}</p><h3>Back in the City · 回城后先做什么？</h3>${options({ ...aftercare, care: [aftercare.care[0], aftercare.care[1], has("clinic") ? "已建医馆：不花粮食，一户居民得到照料或回城" : "未建医馆：花 1 粮食，一户居民得到照料或回城"] }, "c2-aftercare", id => id === "care" && !has("clinic") && game.resources.food < 1 || id === "repair" && game.resources.material < 1)}</div>`;
   const reviewWords = CHAPTER_TWO_NEW_WORDS.map(word => {
     const progress = wordProgress(game, word);
     return `<button type="button" data-action="c2-review" data-word="${word}" ${chapter.reviewed[word] ? "disabled" : ""}><strong lang="en">${word}</strong><small>${chapter.reviewed[word] ? "本章已回访" : `独立 ${progress.independent} · 提示 ${progress.assisted}`}</small></button>`;
