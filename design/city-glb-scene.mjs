@@ -361,6 +361,14 @@ export function mountCityScene(container, callbacks) {
   let pointerDown;
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const projectSlot = slot => {
+    const position = positionFor(slot);
+    position.y = 1.5;
+    position.project(camera);
+    const rect = renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (position.x + 1) * rect.width / 2,
+      y: rect.top + (1 - position.y) * rect.height / 2 };
+  };
   const onPointerDown = event => { pointerDown = [event.clientX, event.clientY]; };
   const onPointerUp = event => {
     if (!pointerDown || Math.hypot(event.clientX - pointerDown[0], event.clientY - pointerDown[1]) > 12) return;
@@ -372,14 +380,14 @@ export function mountCityScene(container, callbacks) {
     if (!hit || !current) return;
     const slot = hit.object.userData.slot;
     const building = current.state.buildings.find(item => item.slot === slot);
-    if (building) callbacks.onBuilding(building.id);
+    if (building) callbacks.onBuilding(building.id, projectSlot(slot));
     else callbacks.onSlot(slot);
   };
   renderer.domElement.addEventListener("pointerdown", onPointerDown);
   renderer.domElement.addEventListener("pointerup", onPointerUp);
 
-  function update(state, selectedType, movingId) {
-    current = { state, selectedType, movingId };
+  function update(state, selectedType, movingId, selectedId) {
+    current = { state, selectedType, movingId, selectedId };
     if (!loaded) return;
     dynamic.clear();
     for (const building of state.buildings) {
@@ -418,6 +426,8 @@ export function mountCityScene(container, callbacks) {
     camera.bottom = -span / 2;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    const active = current?.state.buildings.find(item => item.id === (current.selectedId || current.movingId));
+    if (active) callbacks.onAnchor?.(projectSlot(active.slot));
     draw();
   };
   const observer = new ResizeObserver(resize);

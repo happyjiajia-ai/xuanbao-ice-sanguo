@@ -399,6 +399,15 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .work-listen { color: #fff8e7; background: #3c897d; border: 1px solid #2e6f64; border-radius: 4px; }
 .resident-work .work-last { margin: 8px 0 0; color: #387263; }
 .city-work-result { position: absolute; z-index: 3; left: 25px; bottom: 154px; padding: 7px 10px; color: #fff9e7; background: #2c7a77d9; border: 1px solid #b8f2e5; border-radius: 4px; box-shadow: 0 4px 10px #28626055; font-size: 12px; font-weight: 800; pointer-events: none; }
+.building-popover { position: absolute; z-index: 7; width: min(260px, calc(100% - 24px)); max-height: min(190px, calc(100% - 24px)); padding: 11px 12px; overflow-y: auto; color: #2a4d3a; background: #fffaf0f5; border: 2px solid #5ba69a; border-radius: 7px; box-shadow: 0 7px 22px #225a545c; transform: translate(-50%, calc(-100% - 14px)); }
+.building-popover.is-side { transform: none; }
+.building-popover.is-below { transform: translate(-50%, 14px); }
+.building-popover .eyebrow { padding-right: 25px; }
+.building-popover > strong { display: block; margin: 3px 0; color: #245d54; font-family: Georgia, serif; font-size: 18px; }
+.building-popover p { margin: 0 0 8px; color: #526b5d; font-size: 11px; line-height: 1.45; }
+.building-popover .secondary-command { min-height: 34px; padding: 5px 9px; font-size: 11px; }
+.building-popover-close { position: absolute; top: 5px; right: 6px; width: 28px; height: 28px; color: #376b60; background: transparent; border: 0; font-size: 22px; line-height: 1; }
+.building-popover-close:hover { background: #e1f1e7; }
 .city-english p { margin: 5px 0; color: #275e58; font-family: Georgia, serif; font-size: 17px; font-weight: 700; }
 .city-english .sound-command { min-height: 30px; padding: 4px 8px; }
 .city-panel .segmented { margin-top: 12px; background: #f5e9cd; border-color: #e4d3aa; }

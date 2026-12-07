@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { loadCityModels, cityModel, cityBuilding, cityFrostTree } from "./design/city-glb-scene.mjs";
+import { loadCityModels, cityModel, cityBuilding, cityFrostTree } from "./design/city-glb-scene.mjs?v=7";
 import { villager } from "./town-scene.mjs";
 
 const paint = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...options });

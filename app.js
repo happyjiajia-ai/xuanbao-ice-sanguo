@@ -4,7 +4,7 @@ import {
   newGame, isValidState, canPlace, placeBuilding, moveBuilding,
   finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
 } from "./game-core.mjs";
-import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs";
+import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=7";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
 import { renderChapterTwo } from "./chapter-two-view.mjs";
@@ -136,7 +136,7 @@ const BETA_PORTRAITS = {
 const CITY_THUMBS = { granary: "chest", clinic: "pavilion", market: "table", tower: "gate",
   dock: "bridge", garden: "blossom", lamp: "gardenLantern", flag: "banner" };
 const ui = {
-  view: "city", palette: "building", selectedType: null, selectedBuilding: null,
+  view: "city", palette: "building", selectedType: null, selectedBuilding: null, buildingAnchor: null,
   movingId: null, quest: null, questStep: "language", attempts: 0,
   feedback: "", transcript: "", listening: false, renameOpen: false, toast: "", pendingDecision: null,
   reviewDone: false, battleIntelStage: null, battleAttempts: 0, heard: false, clueShown: false, translationOpen: false,
@@ -260,6 +260,7 @@ function render() {
     const container = root.querySelector(".city-canvas");
     const cityScene = mountCityScene(container, {
       onBuilding: selectBuilding,
+      onAnchor: positionBuildingPopover,
       onSlot: placeAt,
       onReady: () => {
         root.querySelectorAll(".palette-art").forEach(image => {
@@ -272,7 +273,7 @@ function render() {
         announce("城池模型暂时无法载入，仍可使用地块建造。");
       },
     });
-    cityScene.update(game, ui.selectedType, ui.movingId);
+    cityScene.update(game, ui.selectedType, ui.movingId, ui.selectedBuilding);
     if (!cityScene.failed) container.classList.add("has-3d");
     unmountTownScene = () => cityScene.dispose();
   }
@@ -292,6 +293,7 @@ function navButton(view, label) {
 function renderCity() {
   const activeBuilding = game.buildings.find(item => item.id === ui.selectedBuilding);
   const movingBuilding = game.buildings.find(item => item.id === ui.movingId);
+  const shownBuilding = activeBuilding || movingBuilding;
   const selected = ui.selectedType ? BUILDINGS[ui.selectedType] : null;
   return `<section class="scene city-scene" aria-labelledby="cityTitle">
     <div class="scene-main">
@@ -302,6 +304,7 @@ function renderCity() {
         <div class="city-hero"><img src="./assets/beta-portraits/xuanbao-head.webp" alt=""><span>瑄宝 · 城主</span></div>
         <div class="canvas-sign"><span>城中居民 ${householdCount(game)} 户</span><span>城防 ${game.city.defense}</span></div>
         ${game.dailyWork?.lastTask && game.dailyWork.day === gameDay() ? `<div class="city-work-result">${game.dailyWork.lastTask === "treasure" ? "❄" : game.dailyWork.lastTask === "farm" ? "✦" : "◆"} ${CITY_WORK[game.dailyWork.lastTask]?.name || "居民劳作"}</div>` : ""}
+        ${shownBuilding && ui.buildingAnchor ? `<div class="building-popover ${ui.buildingAnchor.side ? "is-side" : ui.buildingAnchor.below ? "is-below" : ""}" style="left:${ui.buildingAnchor.x}px;top:${ui.buildingAnchor.y}px" role="group" aria-label="${BUILDINGS[shownBuilding.type].name}建筑信息"><button type="button" class="building-popover-close" data-action="close-building" aria-label="关闭建筑信息">×</button><span class="eyebrow">${movingBuilding ? "Move · 调整位置" : "Selected · 已选建筑"}</span><strong lang="en">${BUILDINGS[shownBuilding.type].englishName}</strong><p>${BUILDINGS[shownBuilding.type].name} · ${movingBuilding ? "点亮起的空地，完成移动。" : BUILDINGS[shownBuilding.type].description}</p><button type="button" class="secondary-command" data-action="${movingBuilding ? "cancel-placement" : "move-building"}" ${movingBuilding ? "" : `data-id="${shownBuilding.id}"`}>${movingBuilding ? "Cancel · 取消移动" : "Move · 移动位置"}</button></div>` : ""}
       </div>
       <div class="scene-footer"><p>${game.chapter2?.stage === "done" ? "江路行动已经写入天下纪事，城池还有新的故事。" : game.battle.finished ? game.city.damage ? "渡口之战后，城门仍待修复。" : "渡口之战后，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
         <button type="button" class="primary-command" data-action="${canEnterChapterTwo(game) ? "start-chapter2" : "view"}" ${canEnterChapterTwo(game) ? "" : 'data-view="explore"'}>${canEnterChapterTwo(game) ? game.chapter2?.stage === "done" ? "Chapter Two · 回看江路" : game.chapter2 ? "Continue · 继续第二章" : "Chapter Two · 开始第二章" : "Explore · 出城探索"} <span aria-hidden="true">→</span></button></div>
@@ -317,7 +320,7 @@ function renderCity() {
         <button type="button" data-action="palette" data-palette="decor" class="${ui.palette === "decor" ? "is-active" : ""}"><span lang="en">Decorate</span><small>冰雪装点</small></button>
       </div>
       <div class="palette-list">${Object.entries(BUILDINGS).filter(([, item]) => item.kind === ui.palette).map(([type, item]) => renderPaletteItem(type, item)).join("")}</div>
-      ${activeBuilding ? `<div class="selection-detail"><span class="eyebrow">Selected · 已选建筑</span><strong lang="en">${BUILDINGS[activeBuilding.type].englishName}</strong><p>${BUILDINGS[activeBuilding.type].name} · ${BUILDINGS[activeBuilding.type].description}</p><button type="button" class="secondary-command" data-action="move-building" data-id="${activeBuilding.id}">Move · 移动位置</button></div>` : movingBuilding ? `<div class="selection-detail"><span class="eyebrow">Move · 调整位置</span><strong lang="en">${BUILDINGS[movingBuilding.type].englishName}</strong><p>点亮起的空地，完成移动。</p><button type="button" class="quiet-command" data-action="cancel-placement">Cancel · 取消移动</button></div>` : selected ? `<div class="selection-detail"><span class="eyebrow">Place · 准备放置</span><strong lang="en">${selected.englishName}</strong><p>${selected.name} · ${selected.description}</p><button type="button" class="quiet-command" data-action="cancel-placement">Cancel · 取消选择</button></div>` : `<div class="selection-detail muted-detail"><span class="eyebrow">Build your city · 城主印记</span><p>选一座建筑，再选城中的一处空地。</p></div>`}
+      ${shownBuilding ? "" : selected ? `<div class="selection-detail"><span class="eyebrow">Place · 准备放置</span><strong lang="en">${selected.englishName}</strong><p>${selected.name} · ${selected.description}</p><button type="button" class="quiet-command" data-action="cancel-placement">Cancel · 取消选择</button></div>` : `<div class="selection-detail muted-detail"><span class="eyebrow">Build your city · 城主印记</span><p>选一座建筑，再选城中的一处空地。</p></div>`}
       ${game.battle.finished && game.city.damage ? `<button type="button" class="secondary-command repair-command" data-action="repair-city" ${game.resources.material < 2 ? "disabled" : ""}>Repair Gate · 修复城门 · Materials 2</button>` : ""}
     </aside>
   </section>`;
@@ -513,6 +516,7 @@ function showView(view) {
   ui.quest = null;
   ui.selectedType = null;
   ui.selectedBuilding = null;
+  ui.buildingAnchor = null;
   ui.movingId = null;
   ui.pendingDecision = null;
   ui.feedback = "";
@@ -812,10 +816,46 @@ function setupWritingPad() {
   canvas.addEventListener("pointercancel", () => { drawing = false; });
 }
 
-function selectBuilding(id) {
+function positionBuildingPopover(point) {
+  const id = ui.selectedBuilding || ui.movingId;
+  if (!id) return;
+  const canvas = root.querySelector(".city-canvas");
+  const bounds = canvas.getBoundingClientRect();
+  const panel = root.querySelector(".city-panel");
+  const visibleRight = panel && getComputedStyle(panel).position === "absolute"
+    ? panel.getBoundingClientRect().left - bounds.left - 12 : bounds.width - 12;
+  const tile = root.querySelector(`.city-tile[data-id="${id}"]`);
+  const tileBounds = tile?.getBoundingClientRect();
+  const rawX = (point?.x || tileBounds?.left + tileBounds?.width / 2 || bounds.left + bounds.width / 2) - bounds.left;
+  const rawY = (point?.y || tileBounds?.top + tileBounds?.height / 2 || bounds.top + bounds.height / 2) - bounds.top;
+  const cardWidth = 260;
+  const gap = 36;
+  const side = bounds.width >= 600 && visibleRight - rawX >= cardWidth + gap ? "right"
+    : bounds.width >= 600 && rawX >= cardWidth + gap ? "left" : null;
+  const inset = Math.min(140, visibleRight / 2);
+  const below = rawY < 190;
+  ui.buildingAnchor = {
+    x: Math.round(side === "right" ? rawX + gap : side === "left" ? rawX - cardWidth - gap
+      : Math.min(Math.max(rawX, inset), visibleRight - inset)),
+    y: Math.round(side ? Math.min(Math.max(rawY - 70, 12), bounds.height - 202)
+      : below ? Math.min(Math.max(rawY, 12), bounds.height - 204) : Math.max(rawY, 204)),
+    side,
+    below,
+  };
+  const popup = root.querySelector(".building-popover");
+  if (popup) {
+    popup.style.left = `${ui.buildingAnchor.x}px`;
+    popup.style.top = `${ui.buildingAnchor.y}px`;
+    popup.classList.toggle("is-side", Boolean(side));
+    popup.classList.toggle("is-below", !side && below);
+  }
+}
+
+function selectBuilding(id, point) {
   ui.selectedBuilding = id;
   ui.selectedType = null;
   ui.movingId = null;
+  positionBuildingPopover(point);
   render();
 }
 
@@ -829,6 +869,7 @@ function placeAt(slot) {
   ui.movingId = null;
   ui.selectedType = null;
   ui.selectedBuilding = null;
+  ui.buildingAnchor = null;
   saveGame(next);
   announce(message);
 }
@@ -911,10 +952,11 @@ root.addEventListener("click", event => {
   }
   else if (action === "rename") { ui.renameOpen = true; render(); document.getElementById("cityNameInput")?.focus(); }
   else if (action === "cancel-rename") { ui.renameOpen = false; render(); }
-  else if (action === "palette") { ui.palette = target.dataset.palette; ui.selectedType = null; ui.selectedBuilding = null; ui.movingId = null; render(); }
-  else if (action === "select-palette-item") { ui.selectedType = target.dataset.type; ui.selectedBuilding = null; ui.movingId = null; render(); }
-  else if (action === "cancel-placement") { ui.selectedType = null; ui.movingId = null; render(); }
-  else if (action === "select-building") selectBuilding(Number(target.dataset.id));
+  else if (action === "palette") { ui.palette = target.dataset.palette; ui.selectedType = null; ui.selectedBuilding = null; ui.buildingAnchor = null; ui.movingId = null; render(); }
+  else if (action === "select-palette-item") { ui.selectedType = target.dataset.type; ui.selectedBuilding = null; ui.buildingAnchor = null; ui.movingId = null; render(); }
+  else if (action === "cancel-placement") { ui.selectedType = null; ui.movingId = null; ui.buildingAnchor = null; render(); }
+  else if (action === "select-building") selectBuilding(Number(target.dataset.id), { x: event.clientX, y: event.clientY });
+  else if (action === "close-building") { ui.selectedBuilding = null; ui.movingId = null; ui.buildingAnchor = null; render(); }
   else if (action === "move-building") { ui.movingId = Number(target.dataset.id); ui.selectedBuilding = null; render(); announce("选一处空地，把建筑搬过去。 "); }
   else if (action === "place-slot") placeAt(Number(target.dataset.slot));
   else if (action === "repair-city") { const next = repairCity(game); if (next) { saveGame(next); announce("城门和街道修好了。 "); } }
