@@ -387,7 +387,13 @@ function mountLandscapeScene(container, mode, game) {
   };
   const positionChapterTwoMarkers = () => {
     if (mode !== "chapter2" || !container.classList.contains("has-3d")) return;
-    for (const [selector, x, y, z] of [[".c2-big-boat", 23, 1.2, -22], [".c2-small-boat", 25, 1.2, 18], [".c2-bridge-label", 23.5, 2, 2], [".realm-home", -15, 1, -5]]) {
+    const markers = [[".c2-big-boat", 23, 1.2, -22], [".c2-small-boat", 25, 1.2, 18], [".c2-bridge-label", 23.5, 2, 2], [".realm-home", -15, 1, -5]];
+    if (container.clientWidth < container.clientHeight) markers.push([".c2-village-label", -39, 1, 6]);
+    else {
+      container.querySelector(".c2-village-label")?.style.removeProperty("left");
+      container.querySelector(".c2-village-label")?.style.removeProperty("top");
+    }
+    for (const [selector, x, y, z] of markers) {
       const marker = container.querySelector(selector);
       if (!marker) continue;
       const point = new THREE.Vector3(x, y, z).project(camera);
@@ -402,7 +408,7 @@ function mountLandscapeScene(container, mode, game) {
     const widthSpan = mode === "chapter2" ? aspect < 1 ? 115 : 170 : aspect < 1 ? 100 : 160;
     const span = widthSpan / aspect;
     const focusZ = aspect < 1 ? mode === "chapter2" ? 45 : 28 : mode === "explore" ? 0 : 4;
-    const focusX = mode === "chapter2" ? aspect < 1 ? 10 : 48 : aspect < 1 ? 0 : 30;
+    const focusX = mode === "chapter2" ? aspect < 1 ? -5 : 48 : aspect < 1 ? 0 : 30;
     camera.position.set(focusX, 68, 84 + focusZ);
     camera.lookAt(focusX, 0, focusZ);
     camera.left = -widthSpan / 2; camera.right = widthSpan / 2;

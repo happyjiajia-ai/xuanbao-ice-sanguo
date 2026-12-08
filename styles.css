@@ -642,6 +642,7 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .chapter-two-scene .realm-canvas.has-3d .c2-map-boat span { position: absolute; top: 50%; left: -7px; min-width: 100px; padding: 3px 6px; transform: translate(-100%, -50%); background: #fff9e9ee; border: 1px solid #e9d6a9; border-radius: 4px; box-shadow: 0 2px 6px #315a5440; white-space: nowrap; }
 .chapter-two-scene .realm-canvas.has-3d .c2-small-boat span { left: calc(100% + 7px); transform: translateY(-50%); }
 .chapter-two-scene .realm-canvas.has-3d .c2-bridge-label { transform: translate(18px, -50%); }
+.chapter-two-scene .realm-canvas.has-3d .c2-village-label { transform: translate(-50%, -120%); }
 @media (max-width: 900px) {
   .chapter-two-scene .realm-canvas.has-3d .c2-small-boat span { left: -7px; transform: translate(-100%, -50%); }
 }
