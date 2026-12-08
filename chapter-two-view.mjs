@@ -77,7 +77,7 @@ function stagePanel(game, ui, helpers) {
       guide: [methods.guide[0], methods.guide[1], has("dock") ? "不耗物资 · 已建渡口：分队也能运粮、打通江路" : "不耗物资 · 未建渡口：不会自动运粮或打通江路"] },
       "c2-method", id => id === "shield" && game.resources.magic < 1 || id === "road" && game.resources.material < 1)}`}</div>`;
   if (stage === "speak") return `<div class="quest-content"><p class="quest-opening">瑄宝已选好办法。请告诉同行的人先派哪艘船。</p><div class="phrase-card"><span lang="en">Send the big boat first.</span><button type="button" class="sound-command" data-action="c2-order-audio">▶ Listen</button></div>
-    <p class="voice-note">也可以说 “Send the boat.”。语音识别失败不会阻断故事。</p>${speechBrowserNote()}
+    <p class="voice-note">也可以说 “Send the boat.”。语音识别失败不会阻断故事。</p>${speechBrowserNote("Send the big boat first.")}
     <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
     ${ui.c2Feedback ? `<p class="task-feedback" role="status">${escapeHtml(ui.c2Feedback)}</p>` : ""}
     <button type="button" class="hint-command" data-action="c2-order-guided" ${!ui.c2Heard && ui.c2Attempts < 1 ? "disabled" : ""}>Repeat and continue · 跟读后继续</button></div>`;

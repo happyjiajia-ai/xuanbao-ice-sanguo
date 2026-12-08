@@ -188,6 +188,16 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .mic-command.is-listening { background: #4a8886; }
 .voice-note { margin-top: 10px; color: #6a7e72; font-size: 11px; line-height: 1.55; }
 .voice-note .text-clue { display: inline-block; margin: 5px 7px 0 0; }
+.speech-alternative { margin: 12px 0; padding: 12px; color: #31594f; background: #e8f3e9; border-left: 4px solid #5fa993; border-radius: 4px; }
+.speech-alternative > strong { display: block; font-size: 14px; }
+.speech-alternative p { margin: 7px 0; font-size: 12px; line-height: 1.55; }
+.speech-alternative .speech-target { padding: 8px 10px; color: #234d47; background: #fffdf2; font-family: Georgia, serif; font-size: 18px; font-weight: 700; }
+.speech-alternative form { display: grid; gap: 7px; }
+.speech-alternative label { font-size: 12px; font-weight: 800; }
+.speech-alternative input { width: 100%; min-width: 0; min-height: 46px; padding: 9px 10px; color: #234d47; background: #fff; border: 1px solid #91b5a8; border-radius: 4px; font-size: 16px; }
+.speech-alternative form button { min-height: 44px; }
+.speech-alternative .speech-feedback { color: #a14b3b; font-weight: 700; }
+.speech-alternative .text-clue { display: inline-block; margin-left: 5px; }
 .transcript { margin: 12px 0 0; font-size: 12px; color: #3e6256; }
 .transcript span { font-weight: 800; }
 .writing-scene { display: flex; align-items: center; gap: 14px; margin: 12px 0 19px; padding: 8px 14px; background: #e5efe7; }

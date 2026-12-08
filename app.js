@@ -7,7 +7,7 @@ import {
 import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=18";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs?v=19";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
-import { renderChapterTwo } from "./chapter-two-view.mjs?v=10";
+import { renderChapterTwo } from "./chapter-two-view.mjs?v=22";
 import { isIOSInAppBrowser } from "./speech-environment.mjs";
 import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs";
 import {
@@ -208,8 +208,15 @@ function languagePrompt(english, chinese) {
   return `<p class="task-question" lang="en">${escapeHtml(english)}</p>${ui.translationOpen ? `<p class="prompt-translation">${escapeHtml(chinese)}</p>` : ""}`;
 }
 
-function speechBrowserNote() {
-  return `<p class="voice-note">iPad 请用 Safari 地址栏打开游戏；ChatGPT、微信等应用内网页可能无法启用麦克风识别。<button type="button" class="text-clue" data-action="copy-game-link">Copy link · 复制网址</button>游戏不保存录音。</p>`;
+function speechBrowserNote(phrase) {
+  const inApp = isIOSInAppBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+  const feedback = ui.view === "chapter2" ? ui.c2Feedback : ui.feedback;
+  return `<div class="speech-alternative" role="group" aria-label="跟读与键盘听写"><strong>${inApp ? "应用内网页的跟读办法" : "麦克风没反应？"}</strong>
+    <p>点输入框，切换英文键盘，再点键盘上的麦克风读出句子。也可以输入句子核对；这条路径按提示练习记录。</p>
+    <p class="speech-target" lang="en">${escapeHtml(phrase)}</p>
+    <form id="speechFallbackForm"><label for="speechFallbackInput">Say or type · 说出或输入英文</label><input id="speechFallbackInput" name="phrase" type="text" lang="en-US" maxlength="120" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="English sentence" value="${escapeHtml(ui.transcript || "")}" required><button type="submit" class="secondary-command">Check · 核对句子</button></form>
+    ${feedback ? `<p class="speech-feedback" role="status">${escapeHtml(feedback)}</p>` : ""}
+    <p>想用网页麦克风自动识别，请在 iPad Safari 地址栏打开游戏。<button type="button" class="text-clue" data-action="copy-game-link">Copy link · 复制网址</button></p></div>`;
 }
 
 function portrait(name, label) {
@@ -413,7 +420,7 @@ function renderLanguageTask(location, quest) {
   if (location.skill === "listen") task = `<div class="listening-scene">${art("dock", "listening-art")}<p lang="en">Listen to Zhao Yun.</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div><button type="button" class="text-clue" data-action="reveal-listening">Read clue · 看文字线索</button>${ui.clueShown || ui.attempts && ui.feedback ? `<p lang="en" class="review-clue">${quest.english}</p>` : ""}
     ${languagePrompt(quest.questionEnglish, quest.questionChinese)}${answers}`;
   if (location.skill === "speak") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="phrase-card"><span lang="en">${quest.english}</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${quest.english}">▶ Listen</button></div>
-    ${speechBrowserNote()}
+    ${speechBrowserNote(quest.english)}
     <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Speak English · 说一句英语"}</button>
     ${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}`;
   if (location.skill === "write") task = `${languagePrompt(quest.questionEnglish, quest.questionChinese)}<div class="writing-scene">${art("granary", "writing-art")}<span>木材 <small>4 个字母</small></span></div>
@@ -434,7 +441,7 @@ function renderQuestExecution(quest) {
   if (!choice) return "";
   const task = ui.quest === "village"
     ? `<p lang="en">Tell your team your plan.</p><p>向同行的人说出计划，队伍才会出发。</p><div class="phrase-card"><span lang="en">${choice.english}.</span><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${choice.english}.">▶ Listen</button></div>
-      ${speechBrowserNote()}
+      ${speechBrowserNote(`${choice.english}.`)}
       <button type="button" class="mic-command ${ui.listening ? "is-listening" : ""}" data-action="start-speaking">${ui.listening ? "Listening… 点击停止" : "Say your plan · 说出指令"}</button>
       <button type="button" class="text-clue" data-action="execute-guided" ${!ui.heard && !ui.attempts ? "disabled" : ""}>Repeat and continue · 跟读后继续</button>${ui.transcript ? `<p class="transcript">听到：<span lang="en">${escapeHtml(ui.transcript)}</span></p>` : ""}`
     : `<p lang="en">Write the word in your plan.</p><p>把船只记进渡口的物资单，再执行计划。</p><div class="letter"><span>Plan · 出发记录</span><p lang="en">We need a ____.</p></div>
@@ -509,7 +516,7 @@ function renderChronicle() {
         const progress = wordProgress(game, word.id);
         return `<button type="button" data-action="${word.chapter === 2 ? "c2-word-link" : "open-quest"}" ${word.chapter === 2 ? `data-word="${word.id}"` : `data-id="${word.location}"`} ${word.chapter === 2 && !canEnterChapterTwo(game) ? "disabled" : ""}><strong lang="en">${word.id}</strong><span>${word.meaning} · 第${word.chapter === 2 ? "二" : "一"}章</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></button>`;
       }).join("")}</div></section>
-      <section class="chronicle-section parent-note"><h2 class="dual-title">${bilingualTitle("For Parents & Privacy", "家长与隐私")}</h2><p>进度只保存在当前浏览器。游戏不会保存录音，也不会建立儿童账号。口语识别由 Safari 提供，启用时需允许麦克风；浏览器服务可能处理语音数据。</p><p>本章是可玩内测内容，历史节点与故事分支后续会继续扩展。</p><button type="button" class="quiet-command" data-action="reset">Start over · 重新开始本章</button></section>
+      <section class="chronicle-section parent-note"><h2 class="dual-title">${bilingualTitle("For Parents & Privacy", "家长与隐私")}</h2><p>进度只保存在当前浏览器。游戏不会上传或保存录音、听写文本，也不会建立儿童账号。网页语音识别由浏览器提供，键盘听写由 iPadOS 提供；这些服务可能处理语音数据。</p><p>本章是可玩内测内容，历史节点与故事分支后续会继续扩展。</p><button type="button" class="quiet-command" data-action="reset">Start over · 重新开始本章</button></section>
     </div></section>`;
 }
 
@@ -688,12 +695,49 @@ function cancelSpeech() {
   active?.abort();
 }
 
+function submitSpeechFallback(text) {
+  ui.transcript = text.trim().slice(0, 120);
+  const chapterTwoOrder = ui.view === "chapter2" && chapterTwoState(game).stage === "speak";
+  const retry = message => {
+    if (chapterTwoOrder) { ui.c2Feedback = message; ui.c2Attempts += 1; }
+    else { ui.feedback = message; ui.attempts += 1; }
+    render();
+    const input = root.querySelector("#speechFallbackInput");
+    input?.scrollIntoView({ block: "center" });
+    input?.focus();
+  };
+  if (!ui.transcript) { retry("先用英文键盘麦克风说一句，或输入屏幕上的英语句子。"); return; }
+  if (chapterTwoOrder) {
+    const full = speechMatches(ui.transcript, ["Send the big boat first"]);
+    if (!full && !speechMatches(ui.transcript, ["Send the boat"])) {
+      retry("句子还没对上。可以说 Send the boat；先听一遍再试试。"); return;
+    }
+    const next = completeChapterTwoOrder(game, "assisted", full);
+    if (next) { resetChapterTwoUi(); ui.transcript = ""; saveGame(next); announce("句子对上了！瑄宝的指令已传达。"); }
+    return;
+  }
+  const execution = ui.quest === "village" && ui.questStep === "execute";
+  const phrase = execution ? QUESTS.village.choices.find(item => item.id === ui.pendingDecision)?.english : null;
+  if (!speechMatches(ui.transcript, execution ? [phrase] : QUESTS.camp.accepted)) {
+    retry(`句子还没对上。先听一遍，再说 ${execution ? phrase : "We need help"}。`); return;
+  }
+  ui.transcript = "";
+  if (execution) { commitDecision(ui.pendingDecision, "assisted"); announce("句子对上了！队伍出发。"); return; }
+  ui.questStep = "decision";
+  ui.feedback = "";
+  savePractice("help", "speak", "assisted");
+  announce("句子对上了！瑄宝的请求已传达。");
+}
+
 function startSpeechRecognition() {
   const chapterTwoOrder = () => ui.view === "chapter2" && chapterTwoState(game).stage === "speak";
-  const speechFailure = message => {
+  const speechFailure = (message, focusInput = false) => {
     if (chapterTwoOrder()) { ui.c2Feedback = message; ui.c2Attempts += 1; }
     else { ui.feedback = message; ui.attempts += 1; }
     render();
+    const alternative = root.querySelector(".speech-alternative");
+    alternative?.scrollIntoView({ block: "center" });
+    if (focusInput) root.querySelector("#speechFallbackInput")?.focus();
     announce(message);
   };
   if (ui.listening) {
@@ -702,20 +746,19 @@ function startSpeechRecognition() {
     return;
   }
   if (isIOSInAppBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) {
-    if (!chapterTwoOrder()) ui.attempts = Math.max(1, ui.attempts);
-    speechFailure("应用内网页无法可靠使用语音识别。请复制网址，在 iPad Safari 地址栏打开；也可以先跟读继续。");
+    speechFailure("应用内网页无法可靠启用网页麦克风。请用下方输入框和 iPad 英文键盘麦克风跟读，或在 Safari 打开游戏。", true);
     return;
   }
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    if (!chapterTwoOrder()) ui.attempts = 1;
-    speechFailure("这个浏览器暂不支持英语语音识别。可以听一遍、跟读后继续故事。");
+    speechFailure("这个浏览器暂不支持网页语音识别。请用下方输入框和键盘麦克风跟读。", true);
     return;
   }
   window.speechSynthesis?.cancel();
   cancelSpeech();
   const active = new Recognition();
   recognition = active;
+  let started = false;
   active.lang = "en-US";
   active.continuous = false;
   active.interimResults = false;
@@ -737,6 +780,13 @@ function startSpeechRecognition() {
   };
   active.onstart = () => {
     if (recognition !== active) return;
+    started = true;
+    if (speechTimeout) clearTimeout(speechTimeout);
+    speechTimeout = setTimeout(() => {
+      if (!finishListening()) return;
+      active.abort();
+      speechFailure("没有收到识别结果。请用下方键盘听写，或在 iPad Safari 中打开游戏。");
+    }, 15000);
     updateMicButton("正在听… 点击停止");
     announce("正在听，请读出屏幕上的英语句子。");
   };
@@ -771,8 +821,8 @@ function startSpeechRecognition() {
   };
   active.onerror = event => {
     if (!finishListening()) return;
-    const messages = { "not-allowed": "请在 Safari 设置中允许麦克风，再试一次。", "no-speech": "没有听清，再靠近一点说一次。", "network": "语音服务暂时没有连接，请稍后再试。", "service-not-allowed": "请确认 iPad 已开启 Siri 与听写。" };
-    speechFailure(messages[event.error] || "语音识别暂时没有完成，请再试一次。");
+    const messages = { "not-allowed": "网页麦克风未获授权。请检查 Safari 麦克风权限，或用下方键盘听写。", "no-speech": "没有听清，再靠近一点说一次。", "network": "语音服务暂时没有连接，请用下方键盘听写。", "service-not-allowed": "当前应用未开放网页语音识别，请用下方键盘听写，或在 Safari 打开游戏。" };
+    speechFailure(messages[event.error] || "语音识别暂时没有完成，请用下方键盘听写。", ["not-allowed", "service-not-allowed"].includes(event.error));
   };
   active.onend = () => {
     if (finishListening()) speechFailure("没有听清，再说一次就好。");
@@ -783,16 +833,16 @@ function startSpeechRecognition() {
     if (chapterTwoOrder()) ui.c2Feedback = "";
     else ui.feedback = "";
     ui.transcript = "";
-    speechTimeout = setTimeout(() => {
+    if (!started) speechTimeout = setTimeout(() => {
       if (!finishListening()) return;
       active.abort();
-      speechFailure("没有收到识别结果。请确认在 iPad Safari 中打开；也可以跟着线索继续。");
-    }, 15000);
+      speechFailure("网页麦克风没有启动。请用下方键盘听写，或在 iPad Safari 中打开游戏。", true);
+    }, 6000);
     updateMicButton("等待麦克风… 点击停止");
     announce("正在请求麦克风。允许后请读出英语句子。");
   } catch {
     finishListening();
-    speechFailure("麦克风暂时无法启动，请再试一次。");
+    speechFailure("网页麦克风暂时无法启动，请用下方键盘听写。", true);
   }
 }
 
@@ -1011,6 +1061,11 @@ root.addEventListener("click", event => {
 });
 
 root.addEventListener("submit", event => {
+  if (event.target.id === "speechFallbackForm") {
+    event.preventDefault();
+    submitSpeechFallback(event.target.querySelector('input[name="phrase"]').value);
+    return;
+  }
   if (event.target.id === "renameForm") {
     event.preventDefault();
     const name = event.target.cityName.value.trim().slice(0, 24);
