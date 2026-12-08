@@ -384,6 +384,10 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .city-panel .eyebrow { color: #ae5b42; }
 .city-panel .arrival-note { margin: 12px 0; padding: 10px; background: #e4f5e5; border-color: #84b795; }
 .city-panel .arrival-note p { margin-bottom: 8px; font-size: 12px; line-height: 1.45; }
+.defense-guide { margin: 10px 0; padding: 9px 10px; color: #375f51; background: #edf3df; border-left: 3px solid #90b480; font-size: 12px; line-height: 1.5; }
+.defense-guide strong { display: block; font-size: 13px; }
+.defense-guide p { margin: 5px 0 0; }
+.battle-defense-guide { margin-top: -8px; }
 .city-english { margin: 11px 0; padding: 9px 10px; background: #e8f5e7; border-left: 3px solid #66aa94; }
 .resident-work { margin: 12px 0; padding: 10px; background: #eaf5e7; border-left: 3px solid #58a894; }
 .work-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
