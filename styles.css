@@ -519,19 +519,19 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .explore-scene .scene-footer { position: absolute; z-index: 4; left: 22px; right: 385px; bottom: 16px; min-height: 39px; padding: 0; }
 .explore-scene .scene-footer p { max-width: 47ch; padding: 7px 10px; color: #fff9e9; background: #28584bd9; border-radius: 4px; font-size: 12px; }
 .explore-scene .quest-panel { position: absolute; z-index: 5; top: 17px; right: 17px; bottom: 17px; width: 340px; padding: 18px; overflow-y: auto; color: #2a4d3a; background: #fff8e9f0; border: 1px solid #e9d7b4; border-radius: 7px; box-shadow: 0 9px 26px #325e5d50; backdrop-filter: blur(10px); }
-.realm-canvas.has-3d .realm-home { top: 48%; left: 33%; width: auto; pointer-events: none; filter: none; }
+.realm-canvas.has-3d .realm-home { top: 48%; left: 25%; width: auto; pointer-events: none; filter: none; }
 .realm-canvas.has-3d .realm-home-art, .realm-canvas.has-3d .marker-art { display: none; }
 .realm-canvas.has-3d .realm-home strong { padding: 6px 9px; color: #fff9e8; background: #276660e8; border: 1px solid #d6e4bd; box-shadow: 0 3px 8px #2b51475c; }
 .realm-canvas.has-3d .realm-marker { width: 122px; min-height: 68px; padding: 8px; align-content: center; background: #fff9e9e9; border: 2px solid #f0ddae; border-radius: 6px; box-shadow: 0 4px 0 #886a4680, 0 7px 15px #45654e44; backdrop-filter: blur(5px); }
 .realm-canvas.has-3d .realm-marker strong { font-family: Georgia, serif; font-size: 16px; }
 .realm-canvas.has-3d .realm-marker small { font-size: 10px; }
-.realm-canvas.has-3d .marker-village { left: 10%; top: 48%; }
-.realm-canvas.has-3d .marker-camp { left: 40%; top: 17%; }
-.realm-canvas.has-3d .marker-ferry { left: 58%; top: 45%; right: auto; }
-.realm-canvas.has-3d .marker-grove { left: 25%; top: 66%; bottom: auto; }
+.realm-canvas.has-3d .marker-village { left: 8%; top: 48%; }
+.realm-canvas.has-3d .marker-camp { left: 27%; top: 17%; }
+.realm-canvas.has-3d .marker-ferry { left: 50%; top: 31%; right: auto; }
+.realm-canvas.has-3d .marker-grove { left: 20%; top: 66%; bottom: auto; }
 
 @media (max-width: 1100px) {
-  .realm-canvas.has-3d .marker-ferry { left: 50%; }
+  .realm-canvas.has-3d .marker-ferry { left: 31%; }
 }
 
 @media (max-width: 850px) {
@@ -547,7 +547,7 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .realm-canvas.has-3d .realm-home { top: 36%; left: 31%; }
   .realm-canvas.has-3d .marker-village { left: 5%; top: 29%; }
   .realm-canvas.has-3d .marker-camp { left: 40%; top: 15%; }
-  .realm-canvas.has-3d .marker-ferry { left: 65%; top: 30%; }
+  .realm-canvas.has-3d .marker-ferry { left: 79%; top: 28%; }
   .realm-canvas.has-3d .marker-grove { left: 23%; top: 44%; }
   .explore-scene.has-quest { height: auto; min-height: calc(100dvh - 112px); overflow: visible; }
   .explore-scene.has-quest .scene-main { display: none; }
@@ -583,11 +583,11 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .battle-canvas.has-3d .battle-location strong { font-family: Georgia, serif; font-size: 15px; }
 .battle-canvas.has-3d .battle-location small { color: #617465; font-size: 10px; }
 .battle-canvas.has-3d .village-location { left: 9%; top: 51%; }
-.battle-canvas.has-3d .city-location { left: 30%; top: 44%; bottom: auto; }
-.battle-canvas.has-3d .ferry-location { left: 59%; top: 47%; right: auto; }
+.battle-canvas.has-3d .city-location { left: 25%; top: 44%; bottom: auto; }
+.battle-canvas.has-3d .ferry-location { left: 50%; top: 34%; right: auto; }
 
 @media (max-width: 1100px) {
-  .battle-canvas.has-3d .ferry-location { left: 50%; }
+  .battle-canvas.has-3d .ferry-location { left: 31%; }
 }
 
 @media (max-width: 850px) {
@@ -602,7 +602,7 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .battle-scene .battle-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 53%; min-height: 0; border: 0; border-top: 3px solid #dbb276; border-radius: 8px 8px 0 0; box-shadow: 0 -8px 22px #325e5d40; }
   .battle-canvas.has-3d .village-location { left: 5%; top: 29%; }
   .battle-canvas.has-3d .city-location { left: 29%; top: 35%; }
-  .battle-canvas.has-3d .ferry-location { left: 65%; top: 30%; }
+  .battle-canvas.has-3d .ferry-location { left: 79%; top: 28%; }
 }
 
 @media (max-width: 600px) {

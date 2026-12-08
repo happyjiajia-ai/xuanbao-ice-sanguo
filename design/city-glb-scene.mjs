@@ -17,6 +17,10 @@ const pathPaint = new THREE.MeshStandardMaterial({ color: 0xf2d6a2, roughness: 1
 const icePaint = new THREE.MeshStandardMaterial({ color: 0x96ecfa, roughness: .2, metalness: .1, emissive: 0x2b97aa, emissiveIntensity: .25 });
 const snowPaint = new THREE.MeshStandardMaterial({ color: 0xf3fdff, roughness: .42, emissive: 0xbcecf6, emissiveIntensity: .12 });
 const frostPaint = new THREE.MeshStandardMaterial({ color: 0xbcecf3, roughness: .72, transparent: true, opacity: .78, side: THREE.DoubleSide });
+const pierWood = new THREE.MeshStandardMaterial({ color: 0x875333, roughness: .85 });
+const pierDeck = new THREE.MeshStandardMaterial({ color: 0xc88b4f, roughness: .82 });
+const pierTrim = new THREE.MeshStandardMaterial({ color: 0xf0bb6a, roughness: .72 });
+const ferryHull = new THREE.MeshStandardMaterial({ color: 0xb8683e, roughness: .62 });
 const hitPaint = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
 const ringGeometry = new THREE.RingGeometry(2.35, 2.65, 32);
 const ringPaint = new THREE.MeshBasicMaterial({ color: 0xffad37, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false });
@@ -140,7 +144,61 @@ function frostTree(models, targetWidth, x, z) {
   return tintModel(plant, { blossom: 0xe5f9ff, leaf: 0x86ced1 });
 }
 
+function woodenDock(models) {
+  const group = new THREE.Group();
+  const part = (geometry, material, x, y, z) => {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    object.castShadow = true;
+    object.receiveShadow = true;
+    group.add(object);
+    return object;
+  };
+  part(new THREE.BoxGeometry(3.1, .26, 3.2), pierWood, -1.15, .27, 0);
+  part(new THREE.BoxGeometry(6.2, .24, 2.2), pierDeck, 2.1, .34, 0);
+  for (let x = -.7; x < 5.25; x += .48) part(new THREE.BoxGeometry(.055, .035, 2.16), pierWood, x, .48, 0);
+  for (const x of [-.45, 2.2, 4.9]) for (const z of [-.85, .85]) {
+    part(new THREE.CylinderGeometry(.13, .16, .77, 8), pierWood, x, .04, z);
+  }
+  for (const z of [-1.13, 1.13]) {
+    part(new THREE.CylinderGeometry(.12, .14, 1.35, 8), pierWood, 5.05, .85, z);
+    part(new THREE.CylinderGeometry(.19, .19, .12, 8), pierTrim, 5.05, 1.5, z);
+  }
+  const boat = new THREE.Group();
+  boat.position.set(4.45, 0, -2.7);
+  boat.scale.setScalar(1.35);
+  group.add(boat);
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), ferryHull);
+  hull.position.y = .29;
+  hull.scale.set(.86, .3, 1.85);
+  hull.castShadow = true;
+  boat.add(hull);
+  const inside = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), pierWood);
+  inside.position.y = .53;
+  inside.scale.set(.7, .06, 1.65);
+  boat.add(inside);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, .09, 6, 32), pierTrim);
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = .55;
+  rim.scale.set(.83, 1.73, 1);
+  boat.add(rim);
+  for (const z of [-.55, .55]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.45, .1, .23), pierDeck);
+    seat.position.set(0, .64, z);
+    boat.add(seat);
+  }
+  const rope = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(5.05, 1.3, -1.13), new THREE.Vector3(4.95, .68, -1.8), new THREE.Vector3(4.65, .58, -2.1),
+  ]);
+  part(new THREE.TubeGeometry(rope, 12, .04, 6, false), pierTrim, 0, 0, 0);
+  group.add(place("chest", models, .9, -1.7, 1.1));
+  group.add(place("banner", models, 1.8, -2, -1.3));
+  crystalCluster(group, -1.8, -1.4, .28);
+  return group;
+}
+
 function modelGroup(type, models) {
+  if (type === "dock") return woodenDock(models);
   const group = new THREE.Group();
   const add = (name, width, x = 0, z = 0, angle = 0) => group.add(place(name, models, width, x, z, angle, roofColors[type]));
   if (type === "hall") { add("hall", 7.2); crystalCluster(group, -3.1, 1.6, .62); crystalCluster(group, 3.1, 1.6, .62); }
@@ -154,7 +212,6 @@ function modelGroup(type, models) {
   if (type === "clinic") { add("pavilion", 4.2); add("gardenLantern", 1.1, -2.2, 1.6); add("gardenLantern", 1.1, 2.2, 1.6); }
   if (type === "market") { add("pavilion", 4.3); add("table", 1.7, 0, 1.9); add("silkLantern", 1.1, 2.15, 1.35); }
   if (type === "tower") add("gate", 3.4);
-  if (type === "dock") { add("pavilion", 3.1); add("bridge", 3.9, 0, 2.1); }
   if (type === "garden") { group.add(frostTree(models, 3.6, 0, 0)); add("planter", 1.2, -1.4, 1.4); add("lotus", 1.3, 1.5, 1.2); crystalCluster(group, 1.3, .6, .9); }
   if (type === "lamp") { group.add(tintModel(place("gardenLantern", models, 1.8), { glaze: 0x62bfd5, paper: 0xe8fbff })); crystalCluster(group, 0, .25, .43); }
   if (type === "flag") { group.add(tintModel(place("banner", models, 2.4), { lacquer: 0x3aabc9 })); snowflake(group, .65, 1.55, .12, .48); }
@@ -215,7 +272,7 @@ function ground(scene, models) {
     bank.receiveShadow = true;
     scene.add(bank);
   }
-  scene.add(place("bridge", models, 7, 27.5, 4, Math.PI / 2));
+  scene.add(place("bridge", models, 12, 27.5, -24));
   const plotPaints = [new THREE.MeshStandardMaterial({ color: 0xaee477, roughness: 1 }),
     new THREE.MeshStandardMaterial({ color: 0xb7df77, roughness: 1 })];
   for (const z of Z) for (const x of X) {

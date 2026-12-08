@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import { loadCityModels, cityModel, cityBuilding, cityFrostTree } from "./design/city-glb-scene.mjs?v=7";
+import { loadCityModels, cityModel, cityBuilding, cityFrostTree } from "./design/city-glb-scene.mjs?v=18";
 import { villager } from "./town-scene.mjs";
 
 const paint = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...options });
@@ -110,11 +110,12 @@ function landscape(scene, models, geometries, mode) {
   path(scene, [[-13, 6], [-8, -4], [-5, -14], [-4, -25]], 2.35, geometries);
   path(scene, [[-14, 8], [-18, 14], [-22, 23], [-27, 31]], 2.25, geometries);
   path(scene, [[-9, 6], [0, 5], [10, 2], [21, 2], [34, 2]], 2.8, geometries);
+  path(scene, [[-5, -14], [6, -15], [15, -16]], 1.8, geometries);
   path(scene, [[-39, 5], [-42, 11], [-43, 17]], 1.5, geometries);
   path(scene, [[-39, 5], [-45, -5], [-47, -15], [-44, -26]], 1.8, geometries);
   path(scene, [[-4, -24], [4, -28], [12, -27]], 1.6, geometries);
 
-  addModel(scene, models, "bridge", mode === "chapter2" ? 15 : 11.5, 23.5, 2, Math.PI / 2);
+  addModel(scene, models, "bridge", mode === "chapter2" ? 15 : 12, 23.5, 2);
   for (const [x, z] of [[16, -11], [15, 12], [31, -15], [32, 16]]) addModel(scene, models, "lotus", 2.2, x, z);
   for (const [x, z] of [[14, -18], [16, -3], [17, 23], [34, -27], [34, 9]]) addModel(scene, models, "bamboo", 3.4, x, z);
   for (const x of [-54, -43, -31, -19, -7, 6, 14]) addModel(scene, models, "bamboo", 3.8, x, -41);
@@ -214,12 +215,12 @@ function forest(scene, models) {
 }
 
 function ferry(scene, models) {
-  addBuilding(scene, models, "dock", 16, -7, 1.12, Math.PI / 2);
-  addModel(scene, models, "pavilion", 5.1, 14, 7, 0, 0x2ca7ab);
+  addBuilding(scene, models, "dock", 16, -16, 1.6);
+  addModel(scene, models, "chest", 1.25, 12, -14);
   addModel(scene, models, "pavilion", 4.1, 34, 4, 0, 0xe8a538);
-  for (const [x, z] of [[10, -7], [11, 10], [34, -4]]) addModel(scene, models, "gardenLantern", 1.7, x, z);
+  for (const [x, z] of [[10, -17], [11, 10], [34, -4]]) addModel(scene, models, "gardenLantern", 1.7, x, z);
   for (const [x, z] of [[11, -15], [10, 17], [36, 11]]) addModel(scene, models, "blossom", 3.5, x, z);
-  addModel(scene, models, "bench", 2.2, 13, 1);
+  addModel(scene, models, "bench", 2.2, 13, -12);
 }
 
 function residents(scene) {
@@ -398,10 +399,10 @@ function mountLandscapeScene(container, mode, game) {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     const aspect = width / height;
-    const widthSpan = mode === "chapter2" ? aspect < 1 ? 115 : 170 : aspect < 1 ? 100 : 110;
+    const widthSpan = mode === "chapter2" ? aspect < 1 ? 115 : 170 : aspect < 1 ? 100 : 160;
     const span = widthSpan / aspect;
     const focusZ = aspect < 1 ? mode === "chapter2" ? 45 : 28 : mode === "explore" ? 0 : 4;
-    const focusX = mode === "chapter2" ? aspect < 1 ? 10 : 48 : aspect < 1 ? 0 : mode !== "explore" || aspect < 1.7 ? 8 : 0;
+    const focusX = mode === "chapter2" ? aspect < 1 ? 10 : 48 : aspect < 1 ? 0 : 30;
     camera.position.set(focusX, 68, 84 + focusZ);
     camera.lookAt(focusX, 0, focusZ);
     camera.left = -widthSpan / 2; camera.right = widthSpan / 2;
