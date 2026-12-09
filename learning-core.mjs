@@ -15,6 +15,18 @@ export const STORY_WORDS = [
   { id: "first", meaning: "首先", location: "chapter2", chapter: 2 },
   { id: "wait", meaning: "等待", location: "chapter2", chapter: 2 },
   { id: "safe", meaning: "安全的", location: "chapter2", chapter: 2 },
+  { id: "map", meaning: "地图", location: "chapter3", chapter: 3 },
+  { id: "team", meaning: "队伍", location: "chapter3", chapter: 3 },
+  { id: "friend", meaning: "朋友", location: "chapter3", chapter: 3 },
+  { id: "share", meaning: "分享", location: "chapter3", chapter: 3 },
+  { id: "east", meaning: "东边", location: "chapter3", chapter: 3 },
+  { id: "west", meaning: "西边", location: "chapter3", chapter: 3 },
+  { id: "guard", meaning: "守护", location: "chapter3", chapter: 3 },
+  { id: "promise", meaning: "约定", location: "chapter3", chapter: 3 },
+  { id: "choose", meaning: "选择", location: "chapter3", chapter: 3 },
+  { id: "together", meaning: "一起", location: "chapter3", chapter: 3 },
+  { id: "join", meaning: "加入", location: "chapter3", chapter: 3 },
+  { id: "ready", meaning: "准备好了", location: "chapter3", chapter: 3 },
 ];
 
 const MODES = ["read", "listen", "speak", "write"];
