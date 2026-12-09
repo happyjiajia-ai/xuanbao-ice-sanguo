@@ -5,7 +5,7 @@ import {
   finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
 } from "./game-core.mjs";
 import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=18";
-import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs?v=28";
+import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs?v=29";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
 import { renderChapterTwo } from "./chapter-two-view.mjs?v=23";
 import { renderChapterThree } from "./chapter-three-view.mjs?v=29";

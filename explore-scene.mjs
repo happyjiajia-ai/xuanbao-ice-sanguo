@@ -408,7 +408,9 @@ function mountLandscapeScene(container, mode, game) {
     const widthSpan = mode === "chapter2" ? aspect < 1 ? 115 : 170 : aspect < 1 ? 100 : 160;
     const span = widthSpan / aspect;
     const focusZ = aspect < 1 ? mode === "chapter2" ? 45 : 28 : mode === "explore" ? 0 : 4;
-    const focusX = mode === "chapter2" ? aspect < 1 ? -17 : 48 : aspect < 1 ? 0 : 30;
+    const panel = mode === "chapter2" && aspect >= 1 ? container.closest(".chapter-two-scene")?.querySelector(".quest-panel") : null;
+    const visibleWidth = panel ? Math.min(width, panel.getBoundingClientRect().left - container.getBoundingClientRect().left) : width;
+    const focusX = mode === "chapter2" ? aspect < 1 ? -10 : 2 + (width - visibleWidth) * widthSpan / (2 * width) : aspect < 1 ? 0 : 30;
     camera.position.set(focusX, 68, 84 + focusZ);
     camera.lookAt(focusX, 0, focusZ);
     camera.left = -widthSpan / 2; camera.right = widthSpan / 2;
