@@ -401,7 +401,7 @@ function renderCity() {
     <aside class="side-panel city-panel" aria-label="城池建设">
       <div class="panel-topline"><span class="eyebrow">City Plans · 城主事务</span><strong><span lang="en">${game.chapterSeen || canEnterChapterTwo(game) ? "Build & Decorate" : "Welcome, Liana"}</span><small>${game.chapterSeen || canEnterChapterTwo(game) ? "建设与装点" : "欢迎来到小城"}</small></strong></div>
       ${!game.chapterSeen && !canEnterChapterTwo(game) ? `<div class="arrival-note"><p>瑄宝，城主印已经交到你手中。先为小城添一处喜欢的冰雪装饰，再去看看城外的消息。</p><button type="button" class="secondary-command" data-action="accept-seal">Take the Seal · 接过城主印</button></div>` : ""}
-      <section class="defense-guide" aria-label="城防规则"><strong>城防 ${game.city.defense} · 小城的防御准备</strong><p>初始为 1。建哨塔或在盟友营地选“先独立准备”，各加 1。救援结束时，再加上防守行动的力量；合计达到 4，城池不受损。不足 4 时城门受损，战后可用 2 建材修复。</p></section>
+      <section class="defense-guide" aria-label="城防规则"><strong>城防 ${game.city.defense} · 小城的防御准备</strong><p>初始为 1。建哨塔或在盟友营地选“先独立准备”，各加 1。救援结束时，再加上防守行动的力量；合计达到 4，城池不受损。不足 4 时城门受损，救援后可用 2 建材修复。</p></section>
       ${renderResidentWork()}
       <div class="city-english"><span class="eyebrow">English in the City · 城中英语</span><p lang="en">${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}">▶ Listen</button></div>
       <div class="segmented" role="group" aria-label="建设种类">
@@ -538,7 +538,7 @@ function renderBattle() {
   const phaseEnglish = ["Protect the People", "When to Use Magic", "The Last Plan"];
   const preparation = game.battle.choices[0];
   const magicChoice = game.battle.choices[1];
-  const mapMessage = game.battle.finished ? ["Help people after the battle", "战事已过 · 回城照料居民"]
+  const mapMessage = game.battle.finished ? ["Help people after the rescue", "救援结束 · 回城照料居民"]
     : magicChoice === "shield" ? ["Ice shields the road", "冰幕正在护送居民"]
     : magicChoice === "freeze" ? ["Ice holds the river", "冰雪暂时封住河道"]
     : preparation === "evacuate" ? ["People are moving to safety", "居民正沿安全路线撤离"]
@@ -550,7 +550,7 @@ function renderBattle() {
     <div class="battle-canvas" role="group" aria-label="渡口救援地图"><div class="battle-river"></div><div class="battle-location village-location">${art("village", "battle-art")}<span><strong lang="en">Village</strong><small>村庄</small></span></div><div class="battle-location city-location">${art("hall", "battle-art")}<span><strong lang="en">Our City</strong><small>${escapeHtml(game.cityName)}</small></span></div><div class="battle-location ferry-location">${art("ferry", "battle-art")}<span><strong lang="en">Ferry</strong><small>渡口</small></span></div><div class="battle-route"></div>
       <div class="battle-banner"><strong lang="en">${mapMessage[0]}</strong><small>${mapMessage[1]}</small></div></div>
     <div class="scene-footer"><p>这是瑄宝帮助邻村居民避险的原创故事，救援结果会影响小城与后续局势。</p><button type="button" class="secondary-command" data-action="view" data-view="city">Back to City · 返回城池</button></div>
-  </div><aside class="side-panel battle-panel" aria-label="救援决定">${game.battle.finished ? renderBattleOutcome() : ready ? `<div class="battle-content"><span class="eyebrow">Rescue · 阶段 ${stage + 1}</span><h2 class="dual-title">${bilingualTitle(phaseEnglish[stage], phaseTitles[stage])}</h2>${battleBrief}${storyDialogue(BATTLE_STORY[stage].english, BATTLE_STORY[stage].chinese)}<div class="battle-situation"><span>居民安顿 ${game.city.people}</span><span>城防 ${game.city.defense}</span><span>盟友信任 ${game.city.trust}</span></div><p class="defense-guide battle-defense-guide">城防是基础防御准备。救援结束时加上行动的守城加成，合计达到 4，城池不受损；不足 4，战后可用 2 建材修复。</p>
+  </div><aside class="side-panel battle-panel" aria-label="救援决定">${game.battle.finished ? renderBattleOutcome() : ready ? `<div class="battle-content"><span class="eyebrow">Rescue · 阶段 ${stage + 1}</span><h2 class="dual-title">${bilingualTitle(phaseEnglish[stage], phaseTitles[stage])}</h2>${battleBrief}${storyDialogue(BATTLE_STORY[stage].english, BATTLE_STORY[stage].chinese)}<div class="battle-situation"><span>居民安顿 ${game.city.people}</span><span>城防 ${game.city.defense}</span><span>盟友信任 ${game.city.trust}</span></div><p class="defense-guide battle-defense-guide">城防是基础防御准备。救援结束时加上行动的守城加成，合计达到 4，城池不受损；不足 4，救援后可用 2 建材修复。</p>
     ${ui.battleIntelStage === stage ? renderBattleChoices(stage) : renderBattleIntel(stage)}</div>` : `<div class="battle-content"><span class="eyebrow">Before the Rescue · 救援准备</span><h2 class="dual-title">${bilingualTitle("Find Four Clues", "城外的消息还没有齐")}</h2><p lang="en" class="battle-intro">Find four clues before the rescue. Read, listen, speak, and write.</p><p>第一章先建城、探查四处地方，再帮助邻村居民进城避险，最后选择赤壁前夜的道路。邻村居民在江边等待进城避险；先带回四处消息，才能开始救援。</p><div class="battle-progress">${LOCATIONS.map(location => `<span class="${game.quests[location.id] ? "done" : ""}">${game.quests[location.id] ? "✓" : "·"} <strong lang="en">${location.englishName}</strong> · ${location.name}</span>`).join("")}</div><button type="button" class="primary-command full-command" data-action="view" data-view="explore">Explore · 去地图探查</button></div>`}</aside></section>`;
 }
 
