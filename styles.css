@@ -676,10 +676,17 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .c2-small-boat { left: 52%; right: auto; top: 41%; }
   .c2-bridge-label { left: 54%; top: 57%; }
 }
+@media (min-width: 901px) and (max-width: 1100px) and (orientation: portrait) {
+  .chapter-two-scene .scene-heading { top: 13px; left: 16px; right: 16px; }
+  .chapter-two-scene .scene-footer { display: none; }
+  .chapter-two-scene .quest-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 51%; min-height: 0; border: 0; border-top: 3px solid #dbb276; border-radius: 8px 8px 0 0; box-shadow: 0 -8px 22px #325e5d40; }
+  .chapter-two-scene .realm-canvas.has-3d .c2-small-boat span { left: -7px; transform: translate(-100%, -50%); }
+}
 @media (max-width: 600px) {
   .c2-map-label, .c2-map-boat { padding: 4px 5px; font-size: 10px; }
   .c2-map-boat { min-width: 83px; }
   .c2-map-boat small { font-size: 8px; }
   .chapter-two-scene .realm-canvas.has-3d .c2-map-boat { width: 74px; height: 68px; }
+  .chapter-two-scene .realm-canvas.has-3d .c2-bridge-label { transform: translate(-50%, -135%); }
   .c2-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
