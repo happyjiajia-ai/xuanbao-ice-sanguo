@@ -125,7 +125,7 @@ const BATTLE_ENGLISH = {
 };
 const HISTORY_ENGLISH = { coalition: "Help our friends", parley: "Talk to Cao Cao", independent: "Protect our city" };
 const SKILL_ENGLISH = { read: "Read", listen: "Listen", speak: "Speak", write: "Write" };
-const NAV_ENGLISH = { city: "My City", explore: "Explore", battle: "Battle", chronicle: "Story" };
+const NAV_ENGLISH = { city: "My City", journey: "Journey", words: "My Words", chronicle: "Story" };
 
 const CHARACTERS = [
   { name: "诸葛亮", portrait: "sage", side: "刘备阵营", note: "愿意交流谋略，但首先为刘备的目标着想。" },
@@ -327,13 +327,13 @@ function render() {
     <header class="topbar">
       <div class="brand"><img src="./assets/crest.svg" alt="" width="38" height="38"><span><strong>瑄宝的冰雪三国</strong><small lang="en">Liana's Ice Kingdom · Chapters One to Three</small></span></div>
       <nav class="main-nav" aria-label="游戏地图">
-        ${navButton("city", "我的城池")}${navButton("explore", "出城探索")}${navButton("battle", "战役")}${navButton("chronicle", "天下纪事")}
+        ${navButton("city", "我的城池")}${navButton("journey", "章节旅程")}${navButton("words", "我的词库")}${navButton("chronicle", "天下纪事")}
       </nav>
       ${resourceBar()}
     </header>
     ${practice ? `<div class="practice-banner"><span>练习重玩第${["一", "二", "三"][practice.chapter - 1]}章：原主线已保留</span><button type="button" data-action="practice-exit">结束练习 · 返回主线</button></div>` : ""}
     <main class="main-stage" id="mainStage">
-      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "chapter3" ? renderChapterThree(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : renderChronicle()}
+      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "chapter3" ? renderChapterThree(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "journey" ? renderJourney() : ui.view === "words" ? renderWords() : renderChronicle()}
     </main>
     <div class="toast" id="toast" role="status"></div>
     ${ui.renameOpen ? renderRename() : ""}
@@ -375,9 +375,8 @@ function render() {
 }
 
 function navButton(view, label) {
-  const active = ui.view === view;
-  const marker = view === "battle" && !canStartBattle(game) && !game.battle.finished ? `<span class="nav-dot" aria-hidden="true"></span>` : "";
-  return `<button type="button" class="nav-button ${active ? "is-active" : ""}" data-action="view" data-view="${view}" ${active ? 'aria-current="page"' : ""}><span lang="en">${NAV_ENGLISH[view]}</span><small>${label}</small>${marker}</button>`;
+  const active = ui.view === view || view === "journey" && ["explore", "battle", "chapter2", "chapter3"].includes(ui.view);
+  return `<button type="button" class="nav-button ${active ? "is-active" : ""}" data-action="view" data-view="${view}" ${active ? 'aria-current="page"' : ""}><span lang="en">${NAV_ENGLISH[view]}</span><small>${label}</small></button>`;
 }
 
 function renderCity() {
@@ -397,15 +396,13 @@ function renderCity() {
         ${shownBuilding && ui.buildingAnchor ? `<div class="building-popover ${ui.buildingAnchor.side ? "is-side" : ui.buildingAnchor.below ? "is-below" : ""}" style="left:${ui.buildingAnchor.x}px;top:${ui.buildingAnchor.y}px" role="group" aria-label="${BUILDINGS[shownBuilding.type].name}建筑信息"><button type="button" class="building-popover-close" data-action="close-building" aria-label="关闭建筑信息">×</button><span class="eyebrow">${movingBuilding ? "Move · 调整位置" : "Selected · 已选建筑"}</span><strong lang="en">${BUILDINGS[shownBuilding.type].englishName}</strong><p>${BUILDINGS[shownBuilding.type].name} · ${movingBuilding ? "点亮起的空地，完成移动。" : BUILDINGS[shownBuilding.type].description}</p><button type="button" class="secondary-command" data-action="${movingBuilding ? "cancel-placement" : "move-building"}" ${movingBuilding ? "" : `data-id="${shownBuilding.id}"`}>${movingBuilding ? "Cancel · 取消移动" : "Move · 移动位置"}</button></div>` : ""}
       </div>
       <div class="scene-footer"><p>${game.chapter3?.stage === "done" ? "江东的盟约已写入天下纪事。" : game.chapter2?.stage === "done" ? "江路行动已经写入天下纪事，城池还有新的故事。" : game.battle.finished ? game.city.damage ? "渡口之战后，城门仍待修复。" : "渡口之战后，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
-        <button type="button" class="primary-command" data-action="${canEnterChapterThree(game) ? "start-chapter3" : canEnterChapterTwo(game) ? "start-chapter2" : "view"}" ${canEnterChapterTwo(game) ? "" : 'data-view="explore"'}>${canEnterChapterThree(game) ? game.chapter3?.stage === "done" ? "Chapter Three · 回看盟约" : game.chapter3 ? "Continue · 继续第三章" : "Chapter Three · 开始第三章" : canEnterChapterTwo(game) ? game.chapter2?.stage === "done" ? "Chapter Two · 回看江路" : game.chapter2 ? "Continue · 继续第二章" : "Chapter Two · 开始第二章" : "Explore · 出城探索"} <span aria-hidden="true">→</span></button></div>
+        <button type="button" class="primary-command" data-action="view" data-view="journey">Journey · 前往章节旅程 <span aria-hidden="true">→</span></button></div>
     </div>
     <aside class="side-panel city-panel" aria-label="城池建设">
       <div class="panel-topline"><span class="eyebrow">City Plans · 城主事务</span><strong><span lang="en">${game.chapterSeen || canEnterChapterTwo(game) ? "Build & Decorate" : "Welcome, Liana"}</span><small>${game.chapterSeen || canEnterChapterTwo(game) ? "建设与装点" : "欢迎来到小城"}</small></strong></div>
       ${!game.chapterSeen && !canEnterChapterTwo(game) ? `<div class="arrival-note"><p>瑄宝，城主印已经交到你手中。先为小城添一处喜欢的冰雪装饰，再去看看城外的消息。</p><button type="button" class="secondary-command" data-action="accept-seal">Take the Seal · 接过城主印</button></div>` : ""}
       <section class="defense-guide" aria-label="城防规则"><strong>城防 ${game.city.defense} · 小城的防御准备</strong><p>初始为 1。建哨塔或在盟友营地选“先独立准备”，各加 1。渡口战结束时，再加上防守行动的力量；合计达到 4，城池不受损。不足 4 时城门受损，战后可用 2 建材修复。</p></section>
       ${renderResidentWork()}
-      ${canEnterChapterTwo(game) ? `<div class="chapter-two-invite"><strong lang="en">A Safe Way Home</strong><span>第二章 · 江上的归路</span><p>江边居民和两艘船正在等待瑄宝的决定。第一章的城池与人物关系会影响这次行动。</p><button type="button" class="secondary-command full-command" data-action="start-chapter2">${game.chapter2?.stage === "done" ? "Review · 回看第二章" : game.chapter2 ? "Continue · 继续江路" : "Start · 前往江路"}</button></div>` : ""}
-      ${canEnterChapterThree(game) ? `<div class="chapter-two-invite"><strong lang="en">The Pact of Jiangdong</strong><span>第三章 · 江东的盟约</span><p>走访江东水寨，问清三方诉求，在盟约桌上摆承诺、做沙盘推演，再请各方盖印。</p><button type="button" class="secondary-command full-command" data-action="start-chapter3">${game.chapter3?.stage === "done" ? "Review · 回看第三章" : game.chapter3 ? "Continue · 继续盟约" : "Start · 前往江东"}</button></div>` : ""}
       <div class="city-english"><span class="eyebrow">English in the City · 城中英语</span><p lang="en">${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}">▶ Listen</button></div>
       <div class="segmented" role="group" aria-label="建设种类">
         <button type="button" data-action="palette" data-palette="building" class="${ui.palette === "building" ? "is-active" : ""}"><span lang="en">Build</span><small>建设</small></button>
@@ -583,17 +580,40 @@ function renderBattleOutcome() {
       : `<div class="history-decision"><span class="eyebrow">历史节点 · 赤壁前夜</span><h3 class="dual-title">${bilingualTitle("What comes next?", "瑄宝下一步怎么做？")}</h3><p>历史中的各方仍坚持自己的立场。瑄宝可以选一条属于自己的路。</p><div class="decision-list">${HISTORY_PATHS.map(path => `<button type="button" class="decision-button history-option" data-action="history-choice" data-id="${path.id}" ${path.id === "coalition" && game.resources.food < 1 ? "disabled" : ""}>${portrait(path.portrait === "xuanbao" ? "villager" : "ruler", path.portrait === "xuanbao" ? "瑄宝" : path.portrait === "cao" ? "曹操" : "刘备")}<span><strong lang="en">${HISTORY_ENGLISH[path.id]}</strong><small>${path.title} · ${path.detail}</small></span></button>`).join("")}</div></div>`}</div>`;
 }
 
+function renderReplaySection() {
+  if (practice) return "";
+  return `<section class="chronicle-section journey-replay"><h2 class="dual-title">${bilingualTitle("Play Again", "重玩章节")}</h2><p>练习重玩保留主线，只记录英语进步；改写主线从所选章节重新开始，并备份原进度。</p><div class="chapter-replay-list">${[1, 2, 3].filter(chapter => chapterUnlocked(game, chapter)).map(chapter => `<div><strong>第${["一", "二", "三"][chapter - 1]}章</strong><button type="button" class="secondary-command" data-action="chapter-replay" data-chapter="${chapter}" data-mode="practice">Practice · 练习重玩</button><button type="button" class="secondary-command" data-action="chapter-replay" data-chapter="${chapter}" data-mode="rewrite">Rewrite · 改写主线</button></div>`).join("")}</div></section>`;
+}
+
+function renderJourney() {
+  const explored = LOCATIONS.filter(location => game.quests[location.id]).length;
+  const battleReady = canStartBattle(game) || game.battle.finished;
+  const firstStatus = game.historyPath ? "已完成" : game.battle.finished ? "等待赤壁前夜的选择" : battleReady ? "渡口战役待完成" : `探索 ${explored} / 4`;
+  const secondStatus = game.chapter2?.stage === "done" ? "已完成" : game.chapter2 ? "进行中" : canEnterChapterTwo(game) ? "可开始" : "尚未解锁";
+  const thirdStatus = game.chapter3?.stage === "done" ? "已完成" : game.chapter3 ? "进行中" : canEnterChapterThree(game) ? "可开始" : "尚未解锁";
+  return `<section class="chronicle-scene journey-scene" aria-labelledby="journeyTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Journey · 瑄宝的旅程</span><h1 id="journeyTitle" class="dual-title">${bilingualTitle("Chapter Journey", "章节旅程")}</h1><p>按章节走进故事。每章的探索、战役和议事都在这里进入；开始新章节前会先说明规则。</p></div>
+    <div class="journey-grid"><article class="journey-card"><div class="journey-card-head"><span>01</span><div><small>Chapter One</small><h2>赤壁前夜</h2></div><strong>${firstStatus}</strong></div><p>先去四处寻找消息，再守护渡口，最后决定瑄宝在赤壁前夜的道路。</p><div class="journey-detail">已探查 ${explored} / 4 处 · ${game.battle.finished ? "战役已结束" : battleReady ? `战役阶段 ${game.battle.stage + 1} / 3` : "继续探查后解锁战役"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="view" data-view="explore">Explore · ${explored === 4 ? "回访探索" : "出城探索"}</button><button type="button" class="secondary-command" data-action="view" data-view="battle" ${battleReady ? "" : "disabled"}>Battle · ${game.battle.finished ? "回看战役" : "守护渡口"}</button></div></article>
+      <article class="journey-card ${canEnterChapterTwo(game) ? "" : "is-locked"}"><div class="journey-card-head"><span>02</span><div><small>Chapter Two</small><h2>江上的归路</h2></div><strong>${secondStatus}</strong></div><p>回城准备、核对桥和船队，再决定怎样帮助居民归城。</p><div class="journey-detail">${canEnterChapterTwo(game) ? "承接第一章的城池、物资与人物关系" : "完成第一章战役并选择赤壁前夜的道路后解锁"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="start-chapter2" ${canEnterChapterTwo(game) ? "" : "disabled"}>${game.chapter2?.stage === "done" ? "Review · 回看第二章" : game.chapter2 ? "Continue · 继续第二章" : "Start · 开始第二章"}</button></div></article>
+      <article class="journey-card ${canEnterChapterThree(game) ? "" : "is-locked"}"><div class="journey-card-head"><span>03</span><div><small>Chapter Three</small><h2>江东的盟约</h2></div><strong>${thirdStatus}</strong></div><p>走访江东水寨，听清三方诉求，在盟约桌上推演、商议并盖印。</p><div class="journey-detail">${canEnterChapterThree(game) ? "孙权江东势力与刘备阵营保留各自立场" : "完成第二章后解锁"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="start-chapter3" ${canEnterChapterThree(game) ? "" : "disabled"}>${game.chapter3?.stage === "done" ? "Review · 回看第三章" : game.chapter3 ? "Continue · 继续第三章" : "Start · 开始第三章"}</button></div></article></div>
+    ${renderReplaySection()}</section>`;
+}
+
+function renderWords() {
+  const learned = STORY_WORDS.filter(word => { const progress = wordProgress(game, word.id); return (progress.independent || 0) + (progress.assisted || 0) + (progress.guided || 0) > 0; });
+  const chapters = [[1, "First Chapter", "第一章 · 赤壁前夜", "view", "explore", "Explore · 回到探索"], [2, "Second Chapter", "第二章 · 江上的归路", "start-chapter2", "", "Chapter Two · 回到江路"], [3, "Third Chapter", "第三章 · 江东的盟约", "start-chapter3", "", "Chapter Three · 回到江东"]];
+  return `<section class="chronicle-scene words-scene" aria-labelledby="wordsTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Words · 瑄宝学过的词</span><h1 id="wordsTitle" class="dual-title">${bilingualTitle("My Words", "我的词库")}</h1><p>这些词来自瑄宝做过的事。独立完成、借提示完成和跟着线索继续会分别记录。</p></div><p class="words-count">已学 ${learned.length} 个词</p>${learned.length ? chapters.map(([chapter, english, chinese, action, view, label]) => {
+    const words = learned.filter(word => (word.chapter || 1) === chapter);
+    if (!words.length) return "";
+    return `<section class="word-chapter"><div class="word-chapter-head"><h2 class="dual-title">${bilingualTitle(english, chinese)}</h2><button type="button" class="secondary-command" data-action="${action}" ${view ? `data-view="${view}"` : ""} ${chapterUnlocked(game, chapter) ? "" : "disabled"}>${label}</button></div><div class="word-list">${words.map(word => { const progress = wordProgress(game, word.id); return `<div class="word-card"><strong lang="en">${word.id}</strong><span>${word.meaning}</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></div>`; }).join("")}</div></section>`;
+  }).join("") : `<div class="words-empty"><p>学过的英语词会出现在这里。先去章节旅程看看故事。</p><button type="button" class="primary-command" data-action="view" data-view="journey">Journey · 前往章节旅程</button></div>`}</section>`;
+}
+
 function renderChronicle() {
   const done = LOCATIONS.filter(location => game.quests[location.id]).length;
-  const replaySection = practice ? "" : `<section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Play a Chapter Again", "重玩章节")}</h2><p>练习重玩只记英语进步，原来的故事和城池保留；改写主线会从所选章节重新走，后续章节需要重玩。改写前会备份旧主线。</p><div class="chapter-replay-list">${[1, 2, 3].filter(chapter => chapterUnlocked(game, chapter)).map(chapter => `<div><strong>第${["一", "二", "三"][chapter - 1]}章</strong><button type="button" class="secondary-command" data-action="chapter-replay" data-chapter="${chapter}" data-mode="practice">Practice · 练习重玩</button><button type="button" class="secondary-command" data-action="chapter-replay" data-chapter="${chapter}" data-mode="rewrite">Rewrite · 改写主线</button></div>`).join("")}</div></section>`;
   return `<section class="chronicle-scene" aria-labelledby="chronicleTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Journey · 城主的记录</span><h1 id="chronicleTitle" class="dual-title">${bilingualTitle("Our Story", "天下纪事")}</h1><p>同一个三国故事，有历史记载、文学演绎，也有瑄宝走出的新道路。</p></div>
-    <div class="chronicle-grid">${replaySection}<section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Three Kinds of Stories", "三种故事")}</h2><div class="source-row"><span class="source-tag fact">史实</span><p>赤壁之战是历史上的重要战役。真实人物各有自己的立场。</p></div><div class="source-row"><span class="source-tag legend">演义</span><p>《三国演义》的精彩桥段属于文学讲述，后续章节会单独标明。</p></div><div class="source-row"><span class="source-tag xuan">瑄宝改写</span><p>独立小城、冰雪魔法和瑄宝的选择属于这个游戏的新故事。</p></div></section>
+    <div class="chronicle-grid"><section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Three Kinds of Stories", "三种故事")}</h2><div class="source-row"><span class="source-tag fact">史实</span><p>赤壁之战是历史上的重要战役。真实人物各有自己的立场。</p></div><div class="source-row"><span class="source-tag legend">演义</span><p>《三国演义》的精彩桥段属于文学讲述，后续章节会单独标明。</p></div><div class="source-row"><span class="source-tag xuan">瑄宝改写</span><p>独立小城、冰雪魔法和瑄宝的选择属于这个游戏的新故事。</p></div></section>
       <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("People We Met", "遇见的人物")}</h2><div class="character-list">${CHARACTERS.map(character => `<div class="character-row">${portrait(character.portrait, character.name)}<div><strong>${character.name}</strong><small>${character.side}</small><p>${character.note}</p></div></div>`).join("")}</div></section>
       <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Our Journey", "小城的足迹")}</h2><p class="record-count">已探查 ${done} 处 · ${game.historyPath ? `第一章：${HISTORY_PATHS.find(path => path.id === game.historyPath).title}` : game.battle.finished ? "等待决定赤壁前夜的道路" : "渡口之战尚未开始"}</p><ol class="history-list">${game.history.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ol></section>
-      <section class="chronicle-section learning-section"><h2 class="dual-title">${bilingualTitle("Words Liana Used", "瑄宝用过的英语")}</h2><p>第一章 4 个词、第二章 12 个词和第三章 12 个重点词会在不同情境出现。</p><div class="word-list">${STORY_WORDS.filter(word => !word.chapter || word.chapter === 2 && game.chapter2 || word.chapter === 3 && game.chapter3).map(word => {
-        const progress = wordProgress(game, word.id);
-        return word.chapter === 3 ? `<span class="word-progress"><strong lang="en">${word.id}</strong><span>${word.meaning} · 第三章</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></span>` : `<button type="button" data-action="${word.chapter === 2 ? "c2-word-link" : "open-quest"}" ${word.chapter === 2 ? `data-word="${word.id}"` : `data-id="${word.location}"`} ${word.chapter === 2 && !canEnterChapterTwo(game) ? "disabled" : ""}><strong lang="en">${word.id}</strong><span>${word.meaning} · 第${word.chapter === 2 ? "二" : "一"}章</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></button>`;
-      }).join("")}</div></section>
       <section class="chronicle-section parent-note"><h2 class="dual-title">${bilingualTitle("For Parents & Privacy", "家长与隐私")}</h2><p>进度只保存在当前浏览器。游戏不会上传或保存录音、听写文本，也不会建立儿童账号。网页语音识别由浏览器提供，键盘听写由 iPadOS 提供；这些服务可能处理语音数据。</p><p>本章是可玩内测内容，历史节点与故事分支后续会继续扩展。</p></section>
     </div></section>`;
 }

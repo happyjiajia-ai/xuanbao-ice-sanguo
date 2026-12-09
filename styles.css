@@ -249,6 +249,36 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .chronicle-header h1 { margin: 5px 0 9px; }
 .chronicle-header p { margin: 0; color: #546b5e; font-size: 14px; line-height: 1.6; }
 .chronicle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; margin-top: 25px; }
+.journey-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 25px; }
+.journey-card { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px; color: #315648; background: #fffaf0; border: 1px solid #dacaa8; border-top: 5px solid #69a99a; border-radius: 6px; box-shadow: 0 4px 0 #ddcfb4; }
+.journey-card:nth-child(2) { border-top-color: #6eafc0; }
+.journey-card:nth-child(3) { border-top-color: #d49b62; }
+.journey-card.is-locked { background: #f4f0e5; }
+.journey-card-head { display: flex; align-items: center; gap: 10px; }
+.journey-card-head > span { width: 42px; height: 42px; flex: none; display: grid; place-items: center; color: #fffaf0; background: #4f897d; border-radius: 50%; font-family: Georgia, serif; font-size: 19px; font-weight: 800; }
+.journey-card:nth-child(2) .journey-card-head > span { background: #649cb0; }
+.journey-card:nth-child(3) .journey-card-head > span { background: #c78454; }
+.journey-card-head small { color: #856748; font-family: Georgia, serif; font-size: 11px; }
+.journey-card-head h2 { margin: 2px 0 0; font-size: 18px; }
+.journey-card-head > strong { margin-left: auto; color: #4d7764; font-size: 11px; white-space: nowrap; }
+.journey-card p { margin: 0; color: #4f695a; font-size: 12px; line-height: 1.6; }
+.journey-detail { padding: 9px 10px; color: #5f705c; background: #edf3e7; border-left: 3px solid #8eae92; font-size: 11px; line-height: 1.45; }
+.journey-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+.journey-actions button { flex: 1 1 auto; min-height: 42px; }
+.journey-replay { margin-top: 30px; padding-top: 20px; border-top: 1px solid #d4c5a6; }
+.journey-replay > p { color: #557064; font-size: 12px; line-height: 1.6; }
+.words-count { display: inline-block; margin: 18px 0 0; padding: 7px 11px; color: #286b59; background: #e1f0e5; border-radius: 4px; font-size: 12px; font-weight: 800; }
+.word-chapter { margin-top: 26px; }
+.word-chapter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; border-bottom: 1px solid #d4c5a6; }
+.word-chapter-head h2 { margin: 0 0 10px; font-size: 20px; }
+.word-chapter-head button { margin-bottom: 9px; }
+.words-scene .word-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.word-card { min-height: 86px; display: grid; align-content: center; gap: 4px; padding: 10px 12px; color: #2b5549; background: #fffaf0; border: 1px solid #d6caa8; border-radius: 5px; }
+.word-card strong { font-family: Georgia, serif; font-size: 19px; }
+.word-card span { font-size: 12px; }
+.word-card small { color: #647666; font-size: 10px; line-height: 1.45; }
+.words-empty { margin-top: 24px; padding: 20px; background: #fffaf0; border-left: 4px solid #6ba89b; }
+.words-empty p { color: #4f695a; font-size: 13px; line-height: 1.6; }
 .chronicle-section { min-width: 0; padding-top: 5px; }
 .chronicle-section h2 { margin-bottom: 17px; font-size: 18px; }
 .source-row { display: flex; align-items: start; gap: 12px; padding: 10px 0; border-top: 1px solid #d2d9c9; }
@@ -295,6 +325,8 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .main-nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: space-between; }
   .nav-button { flex: 1; }
   .scene, .chronicle-scene { min-height: calc(100dvh - 116px); }
+  .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .words-scene .word-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) and (orientation: portrait) {
@@ -346,6 +378,8 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .realm-home strong { font-size: 9px; }
   .chronicle-scene { padding: 22px 16px 35px; }
   .chronicle-grid { grid-template-columns: 1fr; }
+  .journey-grid { grid-template-columns: 1fr; }
+  .words-scene .word-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .character-list { grid-template-columns: 1fr 1fr; }
   .listening-scene { flex-wrap: wrap; }
   .listening-scene .sound-command { width: 100%; }
@@ -353,6 +387,11 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .battle-art { width: 70px; height: 65px; }
   .battle-location span { font-size: 10px; }
   .battle-banner { font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .word-chapter-head { align-items: start; flex-direction: column; }
+  .word-chapter-head button { margin-bottom: 10px; }
+  .journey-card-head > strong { white-space: normal; text-align: right; }
 }
 
 @media (max-height: 650px) and (orientation: landscape) {
