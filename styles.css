@@ -449,6 +449,8 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .defense-guide strong { display: block; font-size: 13px; }
 .defense-guide p { margin: 5px 0 0; }
 .battle-defense-guide { margin-top: -8px; }
+.battle-story-guide summary { cursor: pointer; font-weight: 800; }
+.battle-story-guide p { font-size: 12px; line-height: 1.55; }
 .city-english { margin: 11px 0; padding: 9px 10px; background: #e8f5e7; border-left: 3px solid #66aa94; }
 .resident-work { margin: 12px 0; padding: 10px; background: #eaf5e7; border-left: 3px solid #58a894; }
 .work-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }

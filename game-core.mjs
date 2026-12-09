@@ -36,11 +36,11 @@ export const BATTLE_OPTIONS = [
   ],
   [
     { id: "shield", title: "冰幕护送", detail: "消耗 1 点魔力，保护撤离队伍。", magic: 1 },
-    { id: "freeze", title: "冰封道路", detail: "消耗 1 点魔力，暂时阻挡追兵。", magic: 1 },
+    { id: "freeze", title: "冰封道路", detail: "消耗 1 点魔力，暂时封住危险的路段。", magic: 1 },
     { id: "reserve", title: "保留魔力", detail: "依靠现有准备应对这一回合。" },
   ],
   [
-    { id: "hold", title: "继续守住渡口", detail: "依靠城防和补给稳定局面。" },
+    { id: "hold", title: "继续守护渡口", detail: "依靠城防和补给稳定局面。" },
     { id: "negotiate", title: "请盟友共同守护", detail: "先前建立的信任会影响对方的回应。" },
     { id: "retreat", title: "有序退回小城", detail: "保全更多居民，回城后再修复防线。" },
   ],
@@ -224,7 +224,7 @@ export function chooseBattle(state, optionId) {
   next.battle.finished = true;
   next.resources.material += 2;
   next.resources.food += next.battle.peopleSafe ? 1 : 0;
-  next.history.push("渡口之战结束。瑄宝回到城中，查看居民与城池的情况。赤壁前夜，各方开始注意她的选择。");
+  next.history.push("渡口救援结束。瑄宝回到城中，查看居民与城池的情况。赤壁前夜，各方开始注意她的选择。");
   return next;
 }
 
