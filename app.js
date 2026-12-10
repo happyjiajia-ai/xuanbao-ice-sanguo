@@ -3,11 +3,11 @@ import {
   CITY_WORK, DAILY_WORK_LIMIT, householdCount, dailyWorkStatus, dispatchResidents,
   newGame, isValidState, canPlace, placeBuilding, moveBuilding,
   finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
-} from "./game-core.mjs?v=34";
+} from "./game-core.mjs?v=36";
 import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=18";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs?v=29";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
-import { renderChapterTwo } from "./chapter-two-view.mjs?v=23";
+import { renderChapterTwo } from "./chapter-two-view.mjs?v=24";
 import { renderChapterThree } from "./chapter-three-view.mjs?v=29";
 import { mountChapterThreeScene } from "./chapter-three-scene.mjs?v=29";
 import { CHAPTER_THREE_PEOPLE, CHAPTER_THREE_STATIONS, CHAPTER_THREE_TRIALS } from "./chapter-three-content.mjs";
@@ -23,13 +23,13 @@ import {
   chapterUnlocked, chapterComplete, prepareChapterReplay, mergePracticeLearning,
 } from "./chapter-replay.mjs";
 import { isIOSInAppBrowser } from "./speech-environment.mjs";
-import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs";
+import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs?v=24";
 import {
   canEnterChapterTwo, chapterTwoState, nextChapterTwoCard, startChapterTwo,
   answerChapterTwoCard, prepareChapterTwo, chooseChapterTwoVillage,
   inspectChapterTwoBoat, chooseChapterTwoPriority, chooseChapterTwoMethod,
   completeChapterTwoOrder, completeChapterTwoRecord, finishChapterTwo, reviewChapterTwoWord,
-} from "./chapter-two-core.mjs";
+} from "./chapter-two-core.mjs?v=36";
 
 const QUESTS = {
   village: {
@@ -41,8 +41,8 @@ const QUESTS = {
     questionEnglish: "What does the village need?",
     questionChinese: "村庄需要什么？",
     choices: [
-      { id: "food", title: "送去粮食", english: "Send food", resultEnglish: "The villagers have food now.", detail: "用 2 份粮食帮助村民暂时安定。", cost: "粮食 2" },
-      { id: "road", title: "修通进城的路", english: "Build a road", resultEnglish: "The villagers can come to the city.", detail: "用 1 份建材，让村民可以来城中避险。", cost: "建材 1" },
+      { id: "food", title: "送去等待用的粮食", english: "Send food", resultEnglish: "The villagers have food while they wait.", detail: "用 2 份粮食设补给点，居民仍等船桥救援。", cost: "粮食 2" },
+      { id: "road", title: "修通城边道路", english: "Build a road", resultEnglish: "The road to the city is ready.", detail: "用 1 份建材，为第二章护送作准备。", cost: "建材 1" },
     ],
     answers: [
       { id: "have-food", label: "村庄已经有粮食", english: "It has food.", correct: false },
@@ -61,7 +61,7 @@ const QUESTS = {
     questionChinese: "船在哪里？",
     choices: [
       { id: "repair", title: "修好渡口", english: "Fix the bridge", resultEnglish: "The bridge is safe for the boat.", detail: "用 2 份建材，让通路更稳定。", cost: "建材 2" },
-      { id: "ice", title: "施展冰雪魔法", english: "Use ice magic", resultEnglish: "The ice makes a safe way.", detail: "用 1 点魔力，暂时打通道路。", cost: "魔力 1" },
+      { id: "ice", title: "试验冰雪通路", english: "Test ice magic", resultEnglish: "The ice shows a safe way.", detail: "用 1 点魔力，试出可用的渡口路线。", cost: "魔力 1" },
     ],
     answers: [
       { id: "farm", label: "船在农田附近", english: "Near the farm", correct: false },
@@ -95,7 +95,7 @@ const QUESTS = {
     questionChinese: "探索队找到了什么？写出英文单词。",
     choices: [
       { id: "gather", title: "带回建材", english: "Take the wood", resultEnglish: "The team brings wood home.", detail: "为城内修建储备更多木石。", cost: "获得建材" },
-      { id: "escort", title: "护送居民", english: "Help the people", resultEnglish: "The people come home safely.", detail: "带居民回城，也带回部分建材。", cost: "居民与建材" },
+      { id: "escort", title: "请同行居民带路", english: "Follow the people", resultEnglish: "The people show a safe way.", detail: "确认安全林道，带回少量建材。", cost: "路线与建材" },
     ],
     hint: "木材的英文以 w 开头、以 d 结尾。",
   },
@@ -109,19 +109,19 @@ const REVIEWS = {
 };
 
 const BATTLE_INTEL = [
-  { words: ["help"], mode: "read", phrase: "The village needs help. People are leaving their homes.", phraseChinese: "村庄需要帮助。人们正在离开自己的家。", questionEnglish: "Who needs help?", question: "谁需要帮助？", answers: [{ en: "The boat", zh: "船" }, { en: "The village", zh: "村庄" }, { en: "The gate", zh: "城门" }], correct: 1 },
+  { words: ["help"], mode: "read", phrase: "The village needs help. People are waiting by the river.", phraseChinese: "村庄需要帮助。人们正在江边等待。", questionEnglish: "Who needs help?", question: "谁需要帮助？", answers: [{ en: "The boat", zh: "船" }, { en: "The village", zh: "村庄" }, { en: "The gate", zh: "城门" }], correct: 1 },
   { words: ["boat"], mode: "listen", phrase: "The boat is near the bridge. It has food for the village.", phraseChinese: "船在桥附近。它为村庄运来了粮食。", questionEnglish: "Where is the boat?", question: "船在什么地方？", answers: [{ en: "Near the bridge", zh: "桥附近" }, { en: "Near the farm", zh: "农田附近" }, { en: "Near the gate", zh: "城门附近" }], correct: 0 },
   { words: ["food", "wood"], mode: "read", phrase: "We need food and wood. The road must be safe.", phraseChinese: "我们需要粮食和木材。道路必须安全。", questionEnglish: "What do we need?", question: "补给单写了哪两样？", answers: [{ en: "A boat and ice", zh: "船和冰晶" }, { en: "Food and ice", zh: "粮食和冰晶" }, { en: "Food and wood", zh: "粮食和木材" }], correct: 2 },
 ];
 const BATTLE_STORY = [
-  { english: "People are leaving the village. They need a safe road.", chinese: "邻村居民正从江边撤往瑄宝的小城。先决定护送居民，还是加固通路。" },
-  { english: "The river is busy. Listen to the scout before you use ice magic.", chinese: "局势正在变化。先听侦察消息，再决定怎样使用冰雪魔法。" },
-  { english: "The team is tired. Read the supply note before your last plan.", chinese: "这一回合即将结束。先看补给单，再决定如何带大家回到安全的地方。" },
+  { english: "People are waiting by the river. They need a safe road.", chinese: "江边居民还在等待。先规划护送路线，或安排人手加固通路。" },
+  { english: "The river is busy. Listen to the scout before you test ice magic.", chinese: "先听侦察消息，再决定是否用一点魔力试演冰雪路线。" },
+  { english: "The team needs a plan. Read the supply note first.", chinese: "先看补给单，再定下第二章护送居民的预案。" },
 ];
 const BATTLE_ENGLISH = {
-  evacuate: "Help the people", fortify: "Build a safe road", shield: "Use an ice shield",
-  freeze: "Freeze the road", reserve: "Save the magic", hold: "Keep the bridge safe",
-  negotiate: "Ask for help", retreat: "Go back to the city",
+  evacuate: "Plan a safe road", fortify: "Plan a strong road", shield: "Test an ice shield",
+  freeze: "Test the frozen road", reserve: "Save the magic", hold: "Plan to guard the bridge",
+  negotiate: "Ask for help", retreat: "Plan another way home",
 };
 const HISTORY_ENGLISH = { coalition: "Help our friends", parley: "Talk to Cao Cao", independent: "Protect our city" };
 const SKILL_ENGLISH = { read: "Read", listen: "Listen", speak: "Speak", write: "Write" };
@@ -395,13 +395,13 @@ function renderCity() {
         ${game.dailyWork?.lastTask && game.dailyWork.day === gameDay() ? `<div class="city-work-result">${game.dailyWork.lastTask === "treasure" ? "❄" : game.dailyWork.lastTask === "farm" ? "✦" : "◆"} ${CITY_WORK[game.dailyWork.lastTask]?.name || "居民劳作"}</div>` : ""}
         ${shownBuilding && ui.buildingAnchor ? `<div class="building-popover ${ui.buildingAnchor.side ? "is-side" : ui.buildingAnchor.below ? "is-below" : ""}" style="left:${ui.buildingAnchor.x}px;top:${ui.buildingAnchor.y}px" role="group" aria-label="${BUILDINGS[shownBuilding.type].name}建筑信息"><button type="button" class="building-popover-close" data-action="close-building" aria-label="关闭建筑信息">×</button><span class="eyebrow">${movingBuilding ? "Move · 调整位置" : "Selected · 已选建筑"}</span><strong lang="en">${BUILDINGS[shownBuilding.type].englishName}</strong><p>${BUILDINGS[shownBuilding.type].name} · ${movingBuilding ? "点亮起的空地，完成移动。" : BUILDINGS[shownBuilding.type].description}</p><button type="button" class="secondary-command" data-action="${movingBuilding ? "cancel-placement" : "move-building"}" ${movingBuilding ? "" : `data-id="${shownBuilding.id}"`}>${movingBuilding ? "Cancel · 取消移动" : "Move · 移动位置"}</button></div>` : ""}
       </div>
-      <div class="scene-footer"><p>${game.chapter3?.stage === "done" ? "江东的盟约已写入天下纪事。" : game.chapter2?.stage === "done" ? "江路行动已经写入天下纪事，城池还有新的故事。" : game.battle.finished ? game.city.damage ? "渡口救援后，城门仍待修复。" : "渡口救援后，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
+      <div class="scene-footer"><p>${game.chapter3?.stage === "done" ? "江东的盟约已写入天下纪事。" : game.chapter2?.stage === "done" ? "江路救援已写入天下纪事，城池还有新的故事。" : game.battle.planVersion === 2 ? "渡口预案已定；江边居民仍在等待第二章的船桥救援。" : game.battle.finished ? game.city.damage ? "旧版渡口救援后，城门仍待修复。" : "旧版渡口救援已完成，小城继续向前。" : "赤壁前夕，各方都在行动。瑄宝的选择会从这里改变故事。"}</p>
         <button type="button" class="primary-command" data-action="view" data-view="journey">Journey · 前往章节旅程 <span aria-hidden="true">→</span></button></div>
     </div>
     <aside class="side-panel city-panel" aria-label="城池建设">
       <div class="panel-topline"><span class="eyebrow">City Plans · 城主事务</span><strong><span lang="en">${game.chapterSeen || canEnterChapterTwo(game) ? "Build & Decorate" : "Welcome, Liana"}</span><small>${game.chapterSeen || canEnterChapterTwo(game) ? "建设与装点" : "欢迎来到小城"}</small></strong></div>
       ${!game.chapterSeen && !canEnterChapterTwo(game) ? `<div class="arrival-note"><p>瑄宝，城主印已经交到你手中。先为小城添一处喜欢的冰雪装饰，再去看看城外的消息。</p><button type="button" class="secondary-command" data-action="accept-seal">Take the Seal · 接过城主印</button></div>` : ""}
-      <section class="defense-guide" aria-label="城防规则"><strong>城防 ${game.city.defense} · 小城的防御准备</strong><p>初始为 1。建哨塔或在盟友营地选“先独立准备”，各加 1。救援结束时，再加上防守行动的力量；合计达到 4，城池不受损。不足 4 时城门受损，救援后可用 2 建材修复。</p></section>
+      <section class="defense-guide" aria-label="城防规则"><strong>城防 ${game.city.defense} · 小城的防御准备</strong><p>${game.battle.finished && !game.battle.planVersion ? "旧版渡口救援按当时的城防结算；城门受损可用 2 建材修复。" : "初始为 1。建哨塔或在营地选“先独立准备”，各加 1。第一章用城防评估预案；真正的江路救援和居民归城在第二章。"}</p></section>
       ${renderResidentWork()}
       <div class="city-english"><span class="eyebrow">English in the City · 城中英语</span><p lang="en">${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}</p><button type="button" class="sound-command" data-action="speak-audio" data-phrase="${game.resources.material < 2 ? "We need wood to build." : "Let's build our city."}">▶ Listen</button></div>
       <div class="segmented" role="group" aria-label="建设种类">
@@ -450,7 +450,7 @@ function renderExplore() {
     </div>
     <aside class="side-panel quest-panel" aria-label="探索事件">${ui.quest ? renderQuest() : `<div class="empty-quest"><span class="eyebrow">Explore · 出城路线</span><h2 class="dual-title">${bilingualTitle("Where will you go?", "先去哪儿看看？")}</h2><p>选一处地方，听消息、读线索，再决定如何帮助小城。</p>
       <div class="location-list">${LOCATIONS.map(location => `<button type="button" data-action="open-quest" data-id="${location.id}"><span class="location-name"><strong lang="en">${location.englishName}</strong><em>${location.name}</em></span><small lang="en">${game.quests[location.id] ? "Review" : SKILL_ENGLISH[location.skill]}</small></button>`).join("")}</div>
-      ${canStartBattle(game) ? `<button type="button" class="primary-command full-command" data-action="view" data-view="battle">Go to Rescue · 前往救援 <span aria-hidden="true">→</span></button>` : ""}
+      ${canStartBattle(game) ? `<button type="button" class="primary-command full-command" data-action="view" data-view="battle">Go to Plan · 制定预案 <span aria-hidden="true">→</span></button>` : ""}
     </div>`}</aside>
   </section>`;
 }
@@ -528,30 +528,31 @@ function renderQuestExecution(quest) {
 
 function renderQuestOutcome() {
   const choice = QUESTS[ui.quest].choices.find(item => item.id === game.choices[ui.quest]);
-  return `<div class="outcome-english"><p lang="en">${choice?.resultEnglish || "The plan is done."}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${choice?.resultEnglish || "The plan is done."}">▶ Listen</button></div><p class="outcome-text">${escapeHtml(ui.feedback)}</p><div class="outcome-actions"><button type="button" class="secondary-command" data-action="close-quest">Continue · 继续探索</button>${canStartBattle(game) ? `<button type="button" class="primary-command" data-action="view" data-view="battle">Rescue · 前往救援</button>` : ""}</div>`;
+  return `<div class="outcome-english"><p lang="en">${choice?.resultEnglish || "The plan is done."}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${choice?.resultEnglish || "The plan is done."}">▶ Listen</button></div><p class="outcome-text">${escapeHtml(ui.feedback)}</p><div class="outcome-actions"><button type="button" class="secondary-command" data-action="close-quest">Continue · 继续探索</button>${canStartBattle(game) ? `<button type="button" class="primary-command" data-action="view" data-view="battle">Plan · 制定预案</button>` : ""}</div>`;
 }
 
 function renderBattle() {
   const ready = canStartBattle(game);
   const stage = game.battle.stage;
-  const phaseTitles = ["先护送还是加固", "冰雪魔法的时机", "最后的决定"];
-  const phaseEnglish = ["Protect the People", "When to Use Magic", "The Last Plan"];
+  const phaseTitles = ["先定居民路线还是加固通路", "试演冰雪魔法", "定下最终预案"];
+  const phaseEnglish = ["Plan for the People", "Test the Magic", "The Last Plan"];
   const preparation = game.battle.choices[0];
   const magicChoice = game.battle.choices[1];
-  const mapMessage = game.battle.finished ? ["Help people after the rescue", "救援结束 · 回城照料居民"]
-    : magicChoice === "shield" ? ["Ice shields the road", "冰幕正在护送居民"]
-    : magicChoice === "freeze" ? ["Ice holds the river", "冰雪暂时封住河道"]
-    : preparation === "evacuate" ? ["People are moving to safety", "居民正沿安全路线撤离"]
-    : preparation === "fortify" ? ["The road is stronger", "通路已经加固"]
-    : ["Keep people safe · Protect the road", "保护居民 · 守住通路"];
-  const battleBrief = `<details class="defense-guide battle-story-guide" ${stage === 0 && ui.battleIntelStage !== stage ? "open" : ""}><summary>渡口救援：帮助邻村居民进城</summary><p>赤壁前夜，曹操一方与孙权、刘备一方的战事逼近；这座渡口没有两军交战。小城附近的邻村也未加入任何一方。村里先送来求助信，居民正沿渡口附近的通路撤往瑄宝的小城；周边战事可能波及城门。</p><p>先护送居民或加固通路，再决定怎样使用冰雪魔法，最后选择守护渡口、请盟友帮忙或有序回城。每一步先读或听英语消息，再由瑄宝决定。</p><p>三步结束后，查看居民、城门与盟友的结果；再选择瑄宝在赤壁前夜的道路，第一章才完成。这段救援是游戏中的原创故事。</p></details>`;
+  const planned = game.battle.planVersion === 2 || !game.battle.finished;
+  const mapMessage = game.battle.finished ? planned ? ["The river plan is ready", "预案已定 · 第二章执行江路救援"] : ["Help people after the rescue", "旧版救援结束 · 回城照料居民"]
+    : magicChoice === "shield" ? ["Test the ice shield", "已试演冰幕路线"]
+    : magicChoice === "freeze" ? ["Test the frozen road", "已试演冰封路段"]
+    : preparation === "evacuate" ? ["Plan a safe route", "已规划居民撤离路线"]
+    : preparation === "fortify" ? ["Plan a stronger road", "已规划加固通路"]
+    : ["Find clues · Make a plan", "搜集消息 · 制定预案"];
+  const battleBrief = `<details class="defense-guide battle-story-guide" ${stage === 0 && ui.battleIntelStage !== stage ? "open" : ""}><summary>第一章定预案，第二章救居民</summary><p>邻村先送来求助信，江边居民仍在等待。瑄宝要先弄清道路、船只和补给，拟定护送预案；第二章才用桥和船执行救援。这座渡口没有两军交战。</p><p>先规划居民路线或加固通路，再用一点魔力试演冰雪办法或保留魔力，最后决定守路、商议盟友支援或准备备用路线。每一步先读或听英语消息。</p><p>预案完成后，城中调拨 2 份建材作准备；再选择赤壁前夜的道路，第一章才结束。居民是否平安归城由第二章的实际行动决定。</p></details>`;
   return `<section class="scene battle-scene" aria-labelledby="battleTitle"><div class="scene-main">
-    <div class="scene-heading"><div><span class="eyebrow">Chapter One · 第一章原创救援</span><h1 id="battleTitle" class="dual-title">${bilingualTitle("Ferry Rescue", "渡口救援")}</h1></div><span class="progress-note">${game.battle.finished ? "救援后" : ready ? `阶段 ${stage + 1} / 3` : "准备中"}</span></div>
-    <div class="battle-canvas" role="group" aria-label="渡口救援地图"><div class="battle-river"></div><div class="battle-location village-location">${art("village", "battle-art")}<span><strong lang="en">Village</strong><small>村庄</small></span></div><div class="battle-location city-location">${art("hall", "battle-art")}<span><strong lang="en">Our City</strong><small>${escapeHtml(game.cityName)}</small></span></div><div class="battle-location ferry-location">${art("ferry", "battle-art")}<span><strong lang="en">Ferry</strong><small>渡口</small></span></div><div class="battle-route"></div>
+    <div class="scene-heading"><div><span class="eyebrow">Chapter One · ${planned ? "赤壁前夜预案" : "旧版渡口救援"}</span><h1 id="battleTitle" class="dual-title">${planned ? bilingualTitle("Ferry Plan", "渡口预案") : bilingualTitle("Ferry Rescue", "旧版渡口救援")}</h1></div><span class="progress-note">${game.battle.finished ? planned ? "预案已定" : "救援后" : ready ? `阶段 ${stage + 1} / 3` : "准备中"}</span></div>
+    <div class="battle-canvas" role="group" aria-label="渡口预案地图"><div class="battle-river"></div><div class="battle-location village-location">${art("village", "battle-art")}<span><strong lang="en">Village</strong><small>村庄</small></span></div><div class="battle-location city-location">${art("hall", "battle-art")}<span><strong lang="en">Our City</strong><small>${escapeHtml(game.cityName)}</small></span></div><div class="battle-location ferry-location">${art("ferry", "battle-art")}<span><strong lang="en">Ferry</strong><small>渡口</small></span></div><div class="battle-route"></div>
       <div class="battle-banner"><strong lang="en">${mapMessage[0]}</strong><small>${mapMessage[1]}</small></div></div>
-    <div class="scene-footer"><p>这是瑄宝帮助邻村居民避险的原创故事，救援结果会影响小城与后续局势。</p><button type="button" class="secondary-command" data-action="view" data-view="city">Back to City · 返回城池</button></div>
-  </div><aside class="side-panel battle-panel" aria-label="救援决定">${game.battle.finished ? renderBattleOutcome() : ready ? `<div class="battle-content"><span class="eyebrow">Rescue · 阶段 ${stage + 1}</span><h2 class="dual-title">${bilingualTitle(phaseEnglish[stage], phaseTitles[stage])}</h2>${battleBrief}${storyDialogue(BATTLE_STORY[stage].english, BATTLE_STORY[stage].chinese)}<div class="battle-situation"><span>居民安顿 ${game.city.people}</span><span>城防 ${game.city.defense}</span><span>盟友信任 ${game.city.trust}</span></div><p class="defense-guide battle-defense-guide">城防是基础防御准备。救援结束时加上行动的守城加成，合计达到 4，城池不受损；不足 4，救援后可用 2 建材修复。</p>
-    ${ui.battleIntelStage === stage ? renderBattleChoices(stage) : renderBattleIntel(stage)}</div>` : `<div class="battle-content"><span class="eyebrow">Before the Rescue · 救援准备</span><h2 class="dual-title">${bilingualTitle("Find Four Clues", "城外的消息还没有齐")}</h2><p lang="en" class="battle-intro">Find four clues before the rescue. Read, listen, speak, and write.</p><p>第一章先建城、探查四处地方，再帮助邻村居民进城避险，最后选择赤壁前夜的道路。邻村居民在江边等待进城避险；先带回四处消息，才能开始救援。</p><div class="battle-progress">${LOCATIONS.map(location => `<span class="${game.quests[location.id] ? "done" : ""}">${game.quests[location.id] ? "✓" : "·"} <strong lang="en">${location.englishName}</strong> · ${location.name}</span>`).join("")}</div><button type="button" class="primary-command full-command" data-action="view" data-view="explore">Explore · 去地图探查</button></div>`}</aside></section>`;
+    <div class="scene-footer"><p>${planned ? "先搜集消息并定下预案；第二章再用船桥护送江边居民归城。" : "此存档保留旧版渡口救援的结果，可在章节旅程中重玩第一章体验新预案。"}</p><button type="button" class="secondary-command" data-action="view" data-view="city">Back to City · 返回城池</button></div>
+  </div><aside class="side-panel battle-panel" aria-label="渡口行动决定">${game.battle.finished ? renderBattleOutcome() : ready ? `<div class="battle-content"><span class="eyebrow">Plan · 阶段 ${stage + 1}</span><h2 class="dual-title">${bilingualTitle(phaseEnglish[stage], phaseTitles[stage])}</h2>${battleBrief}${storyDialogue(BATTLE_STORY[stage].english, BATTLE_STORY[stage].chinese)}<div class="battle-situation"><span>安顿准备 ${game.city.people}</span><span>城防 ${game.city.defense}</span><span>盟友信任 ${game.city.trust}</span></div><p class="defense-guide battle-defense-guide">这里评估护送与守城预案，不判定居民已归城。准备不足仍可在第二章调整路线和补给。</p>
+    ${ui.battleIntelStage === stage ? renderBattleChoices(stage) : renderBattleIntel(stage)}</div>` : `<div class="battle-content"><span class="eyebrow">Before the Plan · 制定预案前</span><h2 class="dual-title">${bilingualTitle("Find Four Clues", "城外的消息还没有齐")}</h2><p lang="en" class="battle-intro">Find four clues before the plan. Read, listen, speak, and write.</p><p>第一章先建城、探查四处地方，再定下渡口预案和赤壁前夜的道路。江边居民仍在等待；第二章才用桥和船执行护送。</p><div class="battle-progress">${LOCATIONS.map(location => `<span class="${game.quests[location.id] ? "done" : ""}">${game.quests[location.id] ? "✓" : "·"} <strong lang="en">${location.englishName}</strong> · ${location.name}</span>`).join("")}</div><button type="button" class="primary-command full-command" data-action="view" data-view="explore">Explore · 去地图探查</button></div>`}</aside></section>`;
 }
 
 function renderBattleIntel(stage) {
@@ -566,17 +567,21 @@ function renderBattleIntel(stage) {
 }
 
 function renderBattleChoices(stage) {
-  return `<p class="task-success"><strong lang="en">You have the clue. Choose your plan.</strong><br>瑄宝拿到了情报，现在决定如何行动。</p><div class="decision-list">${BATTLE_OPTIONS[stage].map(option => `<div class="order-option"><button type="button" class="decision-button" data-action="battle-choice" data-id="${option.id}" ${game.resources.magic < (option.magic ?? 0) ? "disabled" : ""}><strong lang="en">${BATTLE_ENGLISH[option.id]}</strong><span>${option.title} · ${option.detail}${BATTLE_DEFENSE_BONUS[option.id] ? ` · 守城结算 +${BATTLE_DEFENSE_BONUS[option.id]}` : ""}</span></button><button type="button" class="order-listen" data-action="story-audio" data-phrase="${BATTLE_ENGLISH[option.id]}." aria-label="听 ${BATTLE_ENGLISH[option.id]}">▶</button></div>`).join("")}</div>`;
+  return `<p class="task-success"><strong lang="en">You have the clue. Choose your plan.</strong><br>瑄宝拿到了情报，现在决定如何行动。</p><div class="decision-list">${BATTLE_OPTIONS[stage].map(option => `<div class="order-option"><button type="button" class="decision-button" data-action="battle-choice" data-id="${option.id}" ${game.resources.magic < (option.magic ?? 0) ? "disabled" : ""}><strong lang="en">${BATTLE_ENGLISH[option.id]}</strong><span>${option.title} · ${option.detail}${BATTLE_DEFENSE_BONUS[option.id] ? ` · 预案加成 +${BATTLE_DEFENSE_BONUS[option.id]}` : ""}</span></button><button type="button" class="order-listen" data-action="story-audio" data-phrase="${BATTLE_ENGLISH[option.id]}." aria-label="听 ${BATTLE_ENGLISH[option.id]}">▶</button></div>`).join("")}</div>`;
 }
 
 function renderBattleOutcome() {
   const outcome = game.battle.outcome;
-  const title = outcome === "alliance" ? "盟友伸出了援手" : outcome === "hold" ? "小城守住了渡口" : "大家有序退回城中";
-  const englishTitle = outcome === "alliance" ? "Friends Help Us" : outcome === "hold" ? "The Ferry Is Safe" : "We Go Home";
-  const story = outcome === "alliance" ? "之前建立的信任发挥了作用。各方仍有自己的目标，但这一次愿意共同保护通路。" : outcome === "hold" ? "瑄宝的准备让防线稳住。守住渡口之后，仍要照顾受战事影响的人。" : "瑄宝保存了力量，带大家退回小城。道路与城门需要修复，故事仍能继续。";
-  const english = outcome === "alliance" ? "Our friends help us keep the road safe." : outcome === "hold" ? "Our city keeps the bridge safe." : "We go home and help our people.";
-  const aftermath = `${game.battle.peopleSafe ? "Most people are home." : "Some people still need help."} ${game.city.damage ? "The city needs repair." : "The city is safe."}`;
-  return `<div class="battle-content"><span class="eyebrow">After the Rescue · 瑄宝改写的故事</span><h2 class="dual-title">${bilingualTitle(englishTitle, title)}</h2><div class="outcome-english"><p lang="en">${english} ${aftermath}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${english} ${aftermath}">▶ Listen</button></div><p>${story}</p><div class="aftermath-list"><span>${game.battle.peopleSafe ? "居民大多安全回城" : "部分居民仍需照料与安置"}</span><span>${game.city.damage ? "城门和街道需要修复" : "城门仍可继续守护小城"}</span></div>
+  const planned = game.battle.planVersion === 2;
+  const plan = game.battle.plan || {};
+  const riverFollowUp = game.chapter2?.stage === "done" ? "第二章已经执行江路救援，并记录了实际结果。" : game.chapter2 ? "第二章正在安排船桥，居民的实际结果尚未结算。" : "江边居民还在等待；第二章才安排船桥，实际护送他们归城。";
+  const title = planned ? "渡口预案已定" : outcome === "alliance" ? "盟友伸出了援手" : outcome === "hold" ? "小城守住了渡口" : "大家有序退回城中";
+  const englishTitle = planned ? "The River Plan Is Ready" : outcome === "alliance" ? "Friends Help Us" : outcome === "hold" ? "The Ferry Is Safe" : "We Go Home";
+  const story = planned ? `瑄宝根据四处消息定下预案。${outcome === "alliance" ? "盟友愿意继续商议支援。" : "各方仍保留自己的安排。"}${riverFollowUp}` : outcome === "alliance" ? "之前建立的信任发挥了作用。各方仍有自己的目标，但这一次愿意共同保护通路。" : outcome === "hold" ? "瑄宝的准备让防线稳住。守住渡口之后，仍要照顾受战事影响的人。" : "瑄宝保存了力量，带大家退回小城。道路与城门需要修复，故事仍能继续。";
+  const english = planned ? "We have a plan for the river." : outcome === "alliance" ? "Our friends help us keep the road safe." : outcome === "hold" ? "Our city keeps the bridge safe." : "We go home and help our people.";
+  const aftermath = planned ? game.chapter2?.stage === "done" ? "The river rescue is done." : game.chapter2 ? "The boats are on their way." : "The people are waiting. We will help them next." : `${game.battle.peopleSafe ? "Most people are home." : "Some people still need help."} ${game.city.damage ? "The city needs repair." : "The city is safe."}`;
+  const results = planned ? `<span>${plan.escortReady ? "护送路线已规划" : "护送路线还需第二章完善"}</span><span>${plan.cityReady ? "小城防备较充分" : "小城还可补强防备"}</span><span>城中调拨 2 份建材</span>` : `<span>${game.battle.peopleSafe ? "居民大多安全回城" : "部分居民仍需照料与安置"}</span><span>${game.city.damage ? "城门和街道需要修复" : "城门仍可继续守护小城"}</span>`;
+  return `<div class="battle-content"><span class="eyebrow">${planned ? "Plan Ready · 第一章预案" : "After the Rescue · 旧版救援记录"}</span><h2 class="dual-title">${bilingualTitle(englishTitle, title)}</h2><div class="outcome-english"><p lang="en">${english} ${aftermath}</p><button type="button" class="sound-command" data-action="story-audio" data-phrase="${english} ${aftermath}">▶ Listen</button></div><p>${story}</p><div class="aftermath-list">${results}</div>
     ${game.historyPath ? `<div class="chapter-result"><span class="eyebrow">第一章已完成</span><h3 class="dual-title">${bilingualTitle(HISTORY_ENGLISH[game.historyPath], HISTORY_PATHS.find(path => path.id === game.historyPath).title)}</h3><p>${escapeHtml(game.history.findLast(item => item.startsWith("赤壁前夜")) || game.history.at(-1))}</p></div><button type="button" class="primary-command full-command" data-action="start-chapter2">${game.chapter2 ? "Continue Chapter Two · 继续第二章" : "Start Chapter Two · 开始第二章"}</button><button type="button" class="secondary-command full-command" data-action="view" data-view="city">Back to My City · 回到城池</button>`
       : `<div class="history-decision"><span class="eyebrow">历史节点 · 赤壁前夜</span><h3 class="dual-title">${bilingualTitle("What comes next?", "瑄宝下一步怎么做？")}</h3><p>历史中的各方仍坚持自己的立场。瑄宝可以选一条属于自己的路。</p><div class="decision-list">${HISTORY_PATHS.map(path => `<button type="button" class="decision-button history-option" data-action="history-choice" data-id="${path.id}" ${path.id === "coalition" && game.resources.food < 1 ? "disabled" : ""}>${portrait(path.portrait === "xuanbao" ? "villager" : "ruler", path.portrait === "xuanbao" ? "瑄宝" : path.portrait === "cao" ? "曹操" : "刘备")}<span><strong lang="en">${HISTORY_ENGLISH[path.id]}</strong><small>${path.title} · ${path.detail}</small></span></button>`).join("")}</div></div>`}</div>`;
 }
@@ -589,12 +594,13 @@ function renderReplaySection() {
 function renderJourney() {
   const explored = LOCATIONS.filter(location => game.quests[location.id]).length;
   const battleReady = canStartBattle(game) || game.battle.finished;
-  const firstStatus = game.historyPath ? "已完成" : game.battle.finished ? "等待赤壁前夜的选择" : battleReady ? "渡口救援待完成" : `探索 ${explored} / 4`;
+  const legacyBattle = game.battle.finished && !game.battle.planVersion;
+  const firstStatus = game.historyPath ? "已完成" : game.battle.finished ? "等待赤壁前夜的选择" : battleReady ? "渡口预案待完成" : `探索 ${explored} / 4`;
   const secondStatus = game.chapter2?.stage === "done" ? "已完成" : game.chapter2 ? "进行中" : canEnterChapterTwo(game) ? "可开始" : "尚未解锁";
   const thirdStatus = game.chapter3?.stage === "done" ? "已完成" : game.chapter3 ? "进行中" : canEnterChapterThree(game) ? "可开始" : "尚未解锁";
   return `<section class="chronicle-scene journey-scene" aria-labelledby="journeyTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Journey · 瑄宝的旅程</span><h1 id="journeyTitle" class="dual-title">${bilingualTitle("Chapter Journey", "章节旅程")}</h1><p>按章节走进故事。每章的探索、救援和议事都在这里进入；开始新章节前会先说明规则。</p></div>
-    <div class="journey-grid"><article class="journey-card"><div class="journey-card-head"><span>01</span><div><small>Chapter One</small><h2>赤壁前夜</h2></div><strong>${firstStatus}</strong></div><p>先去四处寻找消息，再帮助邻村居民进城避险，最后决定瑄宝在赤壁前夜的道路。</p><div class="journey-detail">已探查 ${explored} / 4 处 · ${game.battle.finished ? "救援已结束" : battleReady ? `救援阶段 ${game.battle.stage + 1} / 3` : "继续探查后解锁救援"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="view" data-view="explore">Explore · ${explored === 4 ? "回访探索" : "出城探索"}</button><button type="button" class="secondary-command" data-action="view" data-view="battle" ${battleReady ? "" : "disabled"}>Rescue · ${game.battle.finished ? "回看救援" : "开始救援"}</button></div></article>
-      <article class="journey-card ${canEnterChapterTwo(game) ? "" : "is-locked"}"><div class="journey-card-head"><span>02</span><div><small>Chapter Two</small><h2>江上的归路</h2></div><strong>${secondStatus}</strong></div><p>回城准备、核对桥和船队，再决定怎样帮助居民归城。</p><div class="journey-detail">${canEnterChapterTwo(game) ? "承接第一章的城池、物资与人物关系" : "完成第一章救援并选择赤壁前夜的道路后解锁"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="start-chapter2" ${canEnterChapterTwo(game) ? "" : "disabled"}>${game.chapter2?.stage === "done" ? "Review · 回看第二章" : game.chapter2 ? "Continue · 继续第二章" : "Start · 开始第二章"}</button></div></article>
+    <div class="journey-grid"><article class="journey-card"><div class="journey-card-head"><span>01</span><div><small>Chapter One</small><h2>赤壁前夜</h2></div><strong>${firstStatus}</strong></div><p>${legacyBattle ? "此存档保留旧版渡口救援结果；重玩第一章可体验新的渡口预案。" : "先去四处寻找消息，制定渡口预案并选择赤壁前夜的道路；第二章再实际护送江边居民。"}</p><div class="journey-detail">已探查 ${explored} / 4 处 · ${legacyBattle ? "旧版救援已完成" : game.battle.finished ? game.chapter2?.stage === "done" ? "预案已衔接第二章救援" : game.chapter2 ? "第二章正在执行江路救援" : "预案已定，居民仍在江边等待" : battleReady ? `预案阶段 ${game.battle.stage + 1} / 3` : "继续探查后解锁预案"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="view" data-view="explore">Explore · ${explored === 4 ? "回访探索" : "出城探索"}</button><button type="button" class="secondary-command" data-action="view" data-view="battle" ${battleReady ? "" : "disabled"}>Plan · ${legacyBattle ? "回看旧版救援" : game.battle.finished ? "回看预案" : "制定预案"}</button></div></article>
+      <article class="journey-card ${canEnterChapterTwo(game) ? "" : "is-locked"}"><div class="journey-card-head"><span>02</span><div><small>Chapter Two</small><h2>江上的归路</h2></div><strong>${secondStatus}</strong></div><p>回城准备、核对桥和船队，再决定怎样帮助居民归城。</p><div class="journey-detail">${canEnterChapterTwo(game) ? "承接第一章的城池、物资与人物关系" : "完成第一章并选择赤壁前夜的道路后解锁"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="start-chapter2" ${canEnterChapterTwo(game) ? "" : "disabled"}>${game.chapter2?.stage === "done" ? "Review · 回看第二章" : game.chapter2 ? "Continue · 继续第二章" : "Start · 开始第二章"}</button></div></article>
       <article class="journey-card ${canEnterChapterThree(game) ? "" : "is-locked"}"><div class="journey-card-head"><span>03</span><div><small>Chapter Three</small><h2>江东的盟约</h2></div><strong>${thirdStatus}</strong></div><p>走访江东水寨，听清三方诉求，在盟约桌上推演、商议并盖印。</p><div class="journey-detail">${canEnterChapterThree(game) ? "孙权江东势力与刘备阵营保留各自立场" : "完成第二章后解锁"}</div><div class="journey-actions"><button type="button" class="primary-command" data-action="start-chapter3" ${canEnterChapterThree(game) ? "" : "disabled"}>${game.chapter3?.stage === "done" ? "Review · 回看第三章" : game.chapter3 ? "Continue · 继续第三章" : "Start · 开始第三章"}</button></div></article></div>
     ${renderReplaySection()}</section>`;
 }
@@ -614,7 +620,7 @@ function renderChronicle() {
   return `<section class="chronicle-scene" aria-labelledby="chronicleTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Journey · 城主的记录</span><h1 id="chronicleTitle" class="dual-title">${bilingualTitle("Our Story", "天下纪事")}</h1><p>同一个三国故事，有历史记载、文学演绎，也有瑄宝走出的新道路。</p></div>
     <div class="chronicle-grid"><section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Three Kinds of Stories", "三种故事")}</h2><div class="source-row"><span class="source-tag fact">史实</span><p>赤壁之战是历史上的重要战役。真实人物各有自己的立场。</p></div><div class="source-row"><span class="source-tag legend">演义</span><p>《三国演义》的精彩桥段属于文学讲述，后续章节会单独标明。</p></div><div class="source-row"><span class="source-tag xuan">瑄宝改写</span><p>独立小城、冰雪魔法和瑄宝的选择属于这个游戏的新故事。</p></div></section>
       <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("People We Met", "遇见的人物")}</h2><div class="character-list">${CHARACTERS.map(character => `<div class="character-row">${portrait(character.portrait, character.name)}<div><strong>${character.name}</strong><small>${character.side}</small><p>${character.note}</p></div></div>`).join("")}</div></section>
-      <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Our Journey", "小城的足迹")}</h2><p class="record-count">已探查 ${done} 处 · ${game.historyPath ? `第一章：${HISTORY_PATHS.find(path => path.id === game.historyPath).title}` : game.battle.finished ? "等待决定赤壁前夜的道路" : "渡口救援尚未开始"}</p><ol class="history-list">${game.history.map(item => `<li>${escapeHtml(item.replaceAll("渡口之战", "渡口救援"))}</li>`).join("")}</ol></section>
+      <section class="chronicle-section"><h2 class="dual-title">${bilingualTitle("Our Journey", "小城的足迹")}</h2><p class="record-count">已探查 ${done} 处 · ${game.historyPath ? `第一章：${HISTORY_PATHS.find(path => path.id === game.historyPath).title}` : game.battle.finished ? "等待决定赤壁前夜的道路" : "渡口预案尚未开始"}</p><ol class="history-list">${game.history.map(item => `<li>${escapeHtml(game.battle.planVersion === 2 ? item : item.replace(/渡口之战|渡口救援/, "旧版渡口救援"))}</li>`).join("")}</ol></section>
       <section class="chronicle-section parent-note"><h2 class="dual-title">${bilingualTitle("For Parents & Privacy", "家长与隐私")}</h2><p>进度只保存在当前浏览器。游戏不会上传或保存录音、听写文本，也不会建立儿童账号。网页语音识别由浏览器提供，键盘听写由 iPadOS 提供；这些服务可能处理语音数据。</p><p>本章是可玩内测内容，历史节点与故事分支后续会继续扩展。</p></section>
     </div></section>`;
 }
@@ -628,8 +634,8 @@ function renderChapterIntro() {
   const names = ["", "独立小城与赤壁前夜", "江上的归路", "江东的盟约"];
   const oldSave = mode === "rewrite" && chapter > 1 && !isValidState(checkpoints()[chapter]);
   return `<div class="modal-backdrop"><div class="rename-dialog chapter-rules" role="dialog" aria-modal="true" aria-labelledby="chapterRulesTitle"><span class="eyebrow">Chapter ${chapter} · 行动前先看规则</span><h2 id="chapterRulesTitle">第${["", "一", "二", "三"][chapter]}章 · ${names[chapter]}</h2>
-    <p>${chapter === 1 ? "经营小城、探索四处地点，再参与赤壁前夜的三阶段行动；选择会改变物资、城防和人物关系。" : chapter === 2 ? "先回城准备，再核对两艘船和江路，最后口头下令并记录安全路线；粮仓、医馆、哨塔和渡口可提供帮助。" : "第三章分三段：走访江东水寨并听三方诉求；在盟约桌摆承诺、用两轮沙盘检验；逐一商议、写下三条约定并邀请盖印。承诺可反复调整，签约时才扣显示的物资。"}</p>
-    <p>英语线索可听、可读，中文提示可随时打开。答错可以重试或跟着线索继续；居民的结果由行动选择决定。进度在当前浏览器分段保存。</p>
+    <p>${chapter === 1 ? "经营小城、探索四处地点，再定三轮渡口预案和赤壁前夜的道路；第二章才实际护送江边居民。" : chapter === 2 ? game.battle.planVersion === 2 ? "按第一章的预案回城准备，核对两艘船和江路，再实际护送居民、下令并记录安全路线；粮仓、医馆、哨塔和渡口可提供帮助。" : "旧版第一章的救援结果会保留；本章接应仍在江边的居民和物资，再核对船桥、下令并记录安全路线。" : "第三章分三段：走访江东水寨并听三方诉求；在盟约桌摆承诺、用两轮沙盘检验；逐一商议、写下三条约定并邀请盖印。承诺可反复调整，签约时才扣显示的物资。"}</p>
+    <p>英语线索可听、可读，中文提示可随时打开。答错可以重试或跟着线索继续；${chapter === 1 ? "这一章只评估预案准备，第二章的行动才决定江边居民能否归城。" : "居民的结果由行动选择决定。"}进度在当前浏览器分段保存。</p>
     <p>史实背景：赤壁前夕存在孙权、刘备和曹操等势力。瑄宝的小城、冰雪魔法、江路救助和结盟选择是原创改写，长期目标是统一天下。</p>
     ${mode === "practice" ? `<p class="rules-note">练习重玩：原主线保留，通关后只把英语练习记录合回主线。</p>` : mode === "rewrite" ? `<p class="rules-note">改写主线：从本章重新开始，后续章节进度重置；旧主线会留在本机备份。${oldSave ? "这份旧存档没有本章开场检查点，将以当前城池状态开始重玩。" : ""}</p>` : ""}
     <div class="dialog-actions"><button type="button" class="secondary-command" data-action="chapter-rules-close">${chapter === 1 && mode === "start" ? "稍后再看" : "Cancel · 返回"}</button><button type="button" class="primary-command" data-action="chapter-rules-confirm">${mode === "practice" ? "Start practice · 开始练习" : mode === "rewrite" ? "Rewrite story · 改写主线" : "Start · 明白规则"}</button></div></div></div>`;
@@ -1388,7 +1394,7 @@ root.addEventListener("click", event => {
   else if (action === "start-speaking") startSpeechRecognition();
   else if (action === "guided-continue") { ui.questStep = "decision"; ui.feedback = ""; savePractice(QUESTS[ui.quest].focusWord, LOCATIONS.find(item => item.id === ui.quest).skill, "guided"); announce("跟着线索继续，之后还有机会再练。 "); }
   else if (action === "quest-decision") finishDecision(target.dataset.id);
-  else if (action === "battle-choice") { const next = chooseBattle(game, target.dataset.id); if (next) { ui.battleAttempts = 0; ui.heard = false; ui.clueShown = false; ui.translationOpen = false; saveGame(next); announce(next.battle.finished ? "救援结束，回城看看大家。" : "决定已做出，局势继续变化。 "); } }
+  else if (action === "battle-choice") { const next = chooseBattle(game, target.dataset.id); if (next) { ui.battleAttempts = 0; ui.heard = false; ui.clueShown = false; ui.translationOpen = false; saveGame(next); announce(next.battle.finished ? "预案已定，江边居民仍在等待第二章救援。" : "决定已做出，局势继续变化。 "); } }
   else if (action === "history-choice") { const next = chooseHistoricalPath(game, target.dataset.id); if (next) { saveGame(next); announce("瑄宝的决定已经写入天下纪事。"); } }
   else if (action === "clear-pad") { const canvas = document.getElementById("writingPad"); canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height); }
 });

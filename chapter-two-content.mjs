@@ -16,7 +16,7 @@ export const CHAPTER_TWO_PATHS = {
   independent: {
     person: "村民阿禾", portrait: "villager", side: "邻村",
     opening: "We need a safe way home. The people are waiting.",
-    translation: "阿禾带着居民来到城边。瑄宝仍是独立城主，可以自己决定是否向别的势力求助。",
+    translation: "阿禾带来江边居民仍在等待的消息。瑄宝仍是独立城主，可以自己决定是否向别的势力求助。",
     response: "The village is waiting. Liana can ask for help or lead the way.",
     ending: "居民记得瑄宝亲自安排归路。小城仍保持独立，也认识了更多邻近的人。",
   },

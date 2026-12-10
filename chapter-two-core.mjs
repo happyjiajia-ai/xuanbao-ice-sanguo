@@ -1,6 +1,6 @@
 import { recordPractice } from "./learning-core.mjs";
 import { changeHouseholds } from "./game-core.mjs";
-import { CHAPTER_TWO_CARDS, CHAPTER_TWO_NEW_WORDS, CHAPTER_TWO_PATHS } from "./chapter-two-content.mjs";
+import { CHAPTER_TWO_CARDS, CHAPTER_TWO_NEW_WORDS, CHAPTER_TWO_PATHS } from "./chapter-two-content.mjs?v=24";
 
 const stages = ["briefing", "village", "ferry", "command", "speak", "record", "outcome", "done"];
 const initialChapter = () => ({ stage: "briefing", clues: {}, preparation: null, villageChoice: null,
@@ -107,9 +107,10 @@ export function completeChapterTwoOrder(state, outcome, longOrder = false) {
   const chapter = next.chapter2;
   const hasTower = next.buildings.some(item => item.type === "tower");
   const hasDock = next.buildings.some(item => item.type === "dock");
+  const plannedEscort = next.battle.planVersion === 2 && next.battle.plan?.escortReady && chapter.villageChoice === "wait";
   const peopleSafe = chapter.priority === "people" || chapter.method === "shield" ||
     chapter.preparation === "care" && chapter.villageChoice === "wait" ||
-    hasTower && chapter.preparation === "scout" && chapter.villageChoice === "wait";
+    hasTower && chapter.preparation === "scout" && chapter.villageChoice === "wait" || plannedEscort;
   const foodDelivered = chapter.priority === "food" || chapter.method === "road" && chapter.preparation === "road" ||
     hasDock && chapter.method === "guide";
   const routeOpen = chapter.method === "road" || chapter.preparation === "road" ||

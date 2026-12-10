@@ -31,18 +31,18 @@ export const SKILL_NAMES = {
 
 export const BATTLE_OPTIONS = [
   [
-    { id: "evacuate", title: "先护送居民", detail: "把更多人带到安全的地方。" },
-    { id: "fortify", title: "先加固防线", detail: "守住通路，为后续行动争取时间。" },
+    { id: "evacuate", title: "先规划居民路线", detail: "确定江边居民进城的安全路线。" },
+    { id: "fortify", title: "先规划加固通路", detail: "安排人手和木石，为后续护送做准备。" },
   ],
   [
-    { id: "shield", title: "冰幕护送", detail: "消耗 1 点魔力，保护撤离队伍。", magic: 1 },
-    { id: "freeze", title: "冰封道路", detail: "消耗 1 点魔力，暂时封住危险的路段。", magic: 1 },
-    { id: "reserve", title: "保留魔力", detail: "依靠现有准备应对这一回合。" },
+    { id: "shield", title: "试演冰幕路线", detail: "消耗 1 点魔力，试出安全的护送路线。", magic: 1 },
+    { id: "freeze", title: "试演冰封路段", detail: "消耗 1 点魔力，试出可避开的危险路段。", magic: 1 },
+    { id: "reserve", title: "保留魔力", detail: "先记下方案，实际救援时再决定。" },
   ],
   [
-    { id: "hold", title: "继续守护渡口", detail: "依靠城防和补给稳定局面。" },
-    { id: "negotiate", title: "请盟友共同守护", detail: "先前建立的信任会影响对方的回应。" },
-    { id: "retreat", title: "有序退回小城", detail: "保全更多居民，回城后再修复防线。" },
+    { id: "hold", title: "准备守护渡口", detail: "把城防和补给写进护送预案。" },
+    { id: "negotiate", title: "商议盟友支援", detail: "先前建立的信任会影响对方的回应。" },
+    { id: "retreat", title: "准备备用归城路", detail: "江路不稳时，先有安全的回城方案。" },
   ],
 ];
 
@@ -161,12 +161,12 @@ export function finishQuest(state, questId, decisionId) {
   const next = structuredClone(state);
   const effects = {
     village: {
-      food: { food: -2, people: 2, text: "瑄宝送出粮食，村民暂时安定下来。" },
-      road: { material: -1, people: 1, route: 1, text: "瑄宝先修通道路，村民得以安全前往小城。" },
+      food: { food: -2, route: 1, text: "瑄宝在江边设好粮食补给点，居民继续等待船桥救援。" },
+      road: { material: -1, route: 2, text: "瑄宝先修通城边道路，为第二章护送居民作准备。" },
     },
     ferry: {
       repair: { material: -2, route: 2, text: "渡口修好，粮船有了稳定的通路。" },
-      ice: { magic: -1, route: 1, text: "瑄宝用冰雪魔法暂时打通了渡口。" },
+      ice: { magic: -1, route: 1, text: "瑄宝试出一条可用的冰雪通路，记下渡口路线。" },
     },
     camp: {
       ally: { food: -1, trust: 2, text: "瑄宝带着补给与刘备阵营达成暂时合作。" },
@@ -174,7 +174,7 @@ export function finishQuest(state, questId, decisionId) {
     },
     grove: {
       gather: { material: 3, text: "探索队带回了可用于修建的木石。" },
-      escort: { material: 1, people: 1, text: "瑄宝护送林地里的居民回城，也带回一些建材。" },
+      escort: { material: 1, route: 1, text: "同行居民带路找到安全林道，也带回一些建材。" },
     },
   };
   const effect = effects[questId]?.[decisionId];
@@ -208,23 +208,18 @@ export function chooseBattle(state, optionId) {
   if (stage < 2) return next;
 
   const [preparation, magic, finale] = next.battle.choices;
-  const protection = next.city.people + (preparation === "evacuate" ? 2 : 0) +
+  const protection = next.city.people + Math.min(2, next.city.route) + (preparation === "evacuate" ? 2 : 0) +
     (magic === "shield" ? 2 : 0) + (finale === "retreat" ? 1 : 0);
   const defense = next.city.defense + (preparation === "fortify" ? 2 : 0) +
     (magic === "freeze" ? 2 : 0) + (finale === "hold" ? 1 : 0);
-  next.battle.peopleSafe = protection >= 4;
-  if (!next.battle.peopleSafe && changeHouseholds(next, -1) < 0) {
-    next.city.displaced = (next.city.displaced || 0) + 1;
-    next.history.push("有一户居民暂时迁到安全的地方，等小城安稳后可以回来。");
-  }
-  next.city.damage = defense >= 4 ? 0 : 1;
+  next.battle.planVersion = 2;
+  next.battle.plan = { escortReady: protection >= 4, cityReady: defense >= 4 };
   next.battle.outcome = finale === "negotiate" && next.city.trust >= 2
     ? "alliance"
     : defense >= 4 ? "hold" : "withdraw";
   next.battle.finished = true;
   next.resources.material += 2;
-  next.resources.food += next.battle.peopleSafe ? 1 : 0;
-  next.history.push("渡口救援结束。瑄宝回到城中，查看居民与城池的情况。赤壁前夜，各方开始注意她的选择。");
+  next.history.push("渡口预案已定。城中调拨 2 份建材作准备；江边居民仍在等待第二章的船桥救援。");
   return next;
 }
 

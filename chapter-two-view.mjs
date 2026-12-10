@@ -1,5 +1,5 @@
-import { CHAPTER_TWO_CARDS, CHAPTER_TWO_NEW_WORDS, CHAPTER_TWO_PATHS, CHAPTER_TWO_STAGE_TITLES } from "./chapter-two-content.mjs";
-import { chapterTwoState, nextChapterTwoCard } from "./chapter-two-core.mjs";
+import { CHAPTER_TWO_CARDS, CHAPTER_TWO_NEW_WORDS, CHAPTER_TWO_PATHS, CHAPTER_TWO_STAGE_TITLES } from "./chapter-two-content.mjs?v=24";
+import { chapterTwoState, nextChapterTwoCard } from "./chapter-two-core.mjs?v=36";
 import { wordProgress } from "./learning-core.mjs";
 
 const plans = {
@@ -58,8 +58,9 @@ function stagePanel(game, ui, helpers) {
     ["tower", "哨塔", "先探查并让居民等待时，帮助他们平安归城"],
     ["dock", "渡口", "分队引导时也能运到粮食、打通江路"]];
   const readyNames = cityHelp.filter(([type]) => has(type)).map(([, name]) => name);
-  const cityHelpDetails = `<div class="c2-city-help"><span>做决定前，看看建筑怎样帮忙</span><p>✓ 已建好，○ 还没建。没建齐也能继续；回城可用建材补建。做过渡口故事，不等于建好城里的渡口。</p>${cityHelp.map(([type, name, effect]) => `<small class="${has(type) ? "is-ready" : ""}"><strong>${has(type) ? "✓ 已建" : "○ 未建"} · ${name}</strong><em>${effect}</em></small>`).join("")}<button type="button" class="quiet-command" data-action="view" data-view="city">Back to City · 回城补建</button></div>`;
-  if (stage === "briefing") return `<div class="quest-content"><div class="quest-person">${portrait(path.portrait, path.person)}<span><strong>${path.person}</strong><small>${path.side}</small></span></div>${dialogue(path.opening, path.translation, ui, escapeHtml)}
+  const cityHelpDetails = `<div class="c2-city-help"><span>做决定前，看看建筑怎样帮忙</span><p>✓ 已建好，○ 还没建。没建齐也能继续；回城可用建材补建。第一章定好渡口预案，不等于建好城里的渡口。</p>${cityHelp.map(([type, name, effect]) => `<small class="${has(type) ? "is-ready" : ""}"><strong>${has(type) ? "✓ 已建" : "○ 未建"} · ${name}</strong><em>${effect}</em></small>`).join("")}<button type="button" class="quiet-command" data-action="view" data-view="city">Back to City · 回城补建</button></div>`;
+  const chapterLead = game.battle.planVersion === 2 ? `第一章已定下预案，江边居民仍在等待；本章才安排大船载人、小船运粮，实际执行江路救援。${game.battle.plan?.escortReady ? "护送路线准备充分：让居民在安全处等待，也能增加归城保障。" : "护送路线还需在本章补足。"}` : "旧版第一章进行过一次邻村护送；江边仍有居民和物资等待，本章继续安排船桥救援。";
+  if (stage === "briefing") return `<div class="quest-content"><p class="c2-help-summary">${chapterLead}</p><div class="quest-person">${portrait(path.portrait, path.person)}<span><strong>${path.person}</strong><small>${path.side}</small></span></div>${dialogue(path.opening, path.translation, ui, escapeHtml)}
     <p class="c2-help-summary">城中已建：${readyNames.join("、") || "暂无"}。其他建筑可回城补建；没建齐也能继续。</p>${progress}
     ${card ? cardView(card, ui, escapeHtml) : `${cityHelpDetails}<p class="task-success">瑄宝已读懂来信。现在决定先为江路做哪一种准备。</p>${options({ ...plans,
       care: [plans.care[0], plans.care[1], has("granary") ? "已建粮仓：不花粮食，居民得到照料" : "未建粮仓：花 1 粮食，居民得到照料"],
