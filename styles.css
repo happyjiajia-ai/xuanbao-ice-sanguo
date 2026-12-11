@@ -932,3 +932,76 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
   .chapter-two-scene .realm-canvas.has-3d .c2-bridge-label { transform: translate(-50%, -135%); }
   .c2-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Chapter Four: the river itself changes as Liana commands the ships. */
+.chapter-four-scene { height: calc(100dvh - 68px); min-height: 580px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(390px, .85fr); overflow: hidden; background: #356d88; }
+.c4-world { position: relative; min-width: 0; overflow: hidden; background: linear-gradient(160deg, #accfd9 0%, #5fa9bd 45%, #1e617f 100%); }
+.c4-world-fallback { position: absolute; inset: 0; background: repeating-linear-gradient(173deg, transparent 0 35px, #d9eee935 36px 38px, transparent 40px 80px), radial-gradient(circle at 63% 60%, #e1d9b7, transparent 35%); }
+.c4-world.has-3d .c4-world-fallback { display: none; }
+.c4-world::after { position: absolute; inset: 0; content: ""; pointer-events: none; background: linear-gradient(180deg, #132f4e66, transparent 32%, transparent 72%, #0e315b66); }
+.c4-world-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.c4-scene-heading { position: absolute; z-index: 2; top: 19px; left: 23px; color: #fff7e9; text-shadow: 0 2px 7px #143e56; pointer-events: none; }
+.c4-scene-heading .eyebrow { color: #f9e5ba; }
+.c4-scene-heading h1 { margin: 3px 0; color: #fff9ec; font-size: clamp(26px, 3vw, 39px); }
+.c4-scene-heading small { font-family: Georgia, serif; font-size: 14px; }
+.c4-scene-tag { position: absolute; z-index: 2; padding: 4px 8px; color: #204c57; background: #fff6dce8; border: 1px solid #d4c6a3; border-radius: 4px; box-shadow: 0 3px 8px #13394955; font-size: 11px; font-weight: 800; white-space: nowrap; pointer-events: none; transform: translate(-50%, -120%); }
+.c4-scene-tag.is-xuan { color: #15596a; border-color: #8ccedc; background: #e4faffea; }
+.c4-scene-tag.is-cao { color: #4e4255; border-color: #ada4b1; }
+.c4-scene-tag.is-fire { color: #934728; border-color: #ecad69; background: #fff0d8ef; }
+.c4-scene-footer { position: absolute; z-index: 2; left: 18px; right: 18px; bottom: 15px; display: flex; justify-content: space-between; align-items: end; gap: 10px; }
+.c4-scene-footer span { padding: 6px 9px; color: #fffaf0; background: #164963cc; border-radius: 4px; font-size: 11px; }
+.c4-scene-footer button { flex: none; padding: 7px 10px; color: #22566a; background: #fff8e6; border: 1px solid #e2c992; border-radius: 4px; font-weight: 800; }
+.c4-panel { min-width: 0; padding: 23px 21px 32px; overflow-y: auto; overscroll-behavior: contain; color: #274e4c; background: linear-gradient(180deg, #fffaf0, #f3e8d3); border-left: 4px solid #caa574; box-shadow: -8px 0 22px #143b5760; }
+.c4-panel .quest-content { padding: 0; }
+.c4-panel h2 { margin: 8px 0 12px; padding-bottom: 7px; color: #2c5954; border-bottom: 1px solid #d6bf95; font-family: Georgia, "Microsoft YaHei", serif; font-size: 25px; }
+.c4-panel h2 small { display: block; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
+.c4-panel h3 { margin: 10px 0; font-size: 16px; }
+.c4-panel p { line-height: 1.55; }
+.c4-progress { display: flex; align-items: center; gap: 9px; color: #477878; font-size: 11px; font-weight: 800; }
+.c4-progress > div { flex: 1; height: 8px; overflow: hidden; background: #dce0d5; border-radius: 99px; }
+.c4-progress i { display: block; height: 100%; background: linear-gradient(90deg, #78cadd, #dba258); border-radius: inherit; }
+.c4-instruction, .c4-story { margin: 9px 0 14px; color: #4d6c68; font-size: 13px; }
+.c4-story { padding: 9px 11px; background: #eaf3eb; border-left: 3px solid #70a99a; }
+.c4-dialogue { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px; background: #f4ead6; border: 1px solid #dbc69d; border-radius: 5px; }
+.c4-dialogue .portrait { width: 53px; height: 53px; }
+.c4-dialogue p { margin: 0; font-size: 12px; }
+.c4-report-grid, .c4-choices, .c4-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 11px 0; }
+.c4-choice { min-width: 0; min-height: 66px; display: grid; align-content: center; gap: 3px; padding: 9px 10px; color: #2d605d; background: #fffdf4; border: 2px solid #c8d7ca; border-radius: 6px; text-align: left; box-shadow: 0 3px 0 #b9cdbd; }
+.c4-choice:hover:not(:disabled), .c4-choice:focus-visible { border-color: #65ada7; background: #ebf7ed; }
+.c4-choice:disabled { opacity: .57; }
+.c4-choice strong { font-family: Georgia, serif; font-size: 14px; }
+.c4-choice span { font-size: 12px; font-weight: 800; }
+.c4-choice small { color: #7b6c57; font-size: 10px; }
+.c4-task { display: grid; justify-items: start; gap: 9px; margin: 15px 0; padding: 13px; background: #fffbf2; border: 1px solid #d7c19a; border-radius: 6px; box-shadow: 0 5px 12px #6f61451a; }
+.c4-task > p { margin: 0; font-size: 13px; }
+.c4-task > p[lang="en"] { font-family: Georgia, serif; font-size: 17px; font-weight: 800; }
+.c4-task .c4-choices { width: 100%; }
+.c4-task .secondary-command { width: 100%; }
+.c4-help { padding: 8px 10px; background: #e7f2ed; border-left: 3px solid #68aba2; }
+.c4-count { color: #547c6e; font-size: 12px; font-weight: 800; }
+.c4-full { width: 100%; }
+.c4-status { display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0; }
+.c4-status span { padding: 6px 9px; color: #285a64; background: #e2f1ed; border: 1px solid #b8d7cc; border-radius: 4px; font-size: 11px; font-weight: 800; }
+.c4-task form { width: 100%; display: grid; gap: 7px; }
+.c4-task form input { width: 100%; min-height: 42px; padding: 8px; border: 1px solid #9bbdb9; border-radius: 4px; font-size: 16px; }
+.c4-review button { min-height: 56px; padding: 8px; color: #2c665f; background: #f6f9ee; border: 1px solid #b7d1c6; border-radius: 5px; text-align: left; }
+.c4-review strong, .c4-review small { display: block; }
+.c4-review small { margin-top: 3px; font-size: 10px; }
+.c4-source { margin-top: 17px; padding: 10px; color: #687565; background: #edeeda; font-size: 11px; }
+.practice-banner + .main-stage .chapter-four-scene { height: calc(100dvh - 154px); }
+@media (max-width: 900px) and (orientation: portrait) {
+  .chapter-four-scene { display: flex; flex-direction: column; min-height: 0; height: calc(100dvh - 114px); }
+  .c4-world { height: 45%; flex: none; }
+  .c4-panel { height: 55%; flex: none; border-left: 0; border-top: 3px solid #e7c68b; }
+}
+@media (max-width: 600px) {
+  .chapter-four-scene { height: calc(100dvh - 118px); }
+  .c4-world { height: 36%; }
+  .c4-panel { height: 64%; padding: 14px; }
+  .c4-scene-heading { top: 10px; left: 12px; }
+  .c4-scene-heading h1 { font-size: 24px; }
+  .c4-scene-tag { padding: 3px 5px; font-size: 9px; }
+  .c4-scene-footer { display: none; }
+  .c4-choices { grid-template-columns: 1fr; }
+  .c4-choice { min-height: 56px; }
+}
