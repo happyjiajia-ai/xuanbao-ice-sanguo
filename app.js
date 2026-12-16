@@ -1,16 +1,16 @@
 import {
   STORAGE_KEY, BUILDINGS, LOCATIONS, SKILL_NAMES, BATTLE_OPTIONS, HISTORY_PATHS,
-  CITY_WORK, DAILY_WORK_LIMIT, householdCount, dailyWorkStatus, dispatchResidents,
+  CITY_WORK, DAILY_WORK_LIMIT, householdCount, dailyWorkStatus, dispatchResidents, restoreCareRewards,
   newGame, isValidState, canPlace, placeBuilding, moveBuilding,
   finishQuest, canStartBattle, chooseBattle, chooseHistoricalPath, repairCity, speechMatches,
-} from "./game-core.mjs?v=36";
+} from "./game-core.mjs?v=40";
 import { mountCityScene, cityThumbnail } from "./design/city-glb-scene.mjs?v=18";
 import { mountExploreScene, mountBattleScene, mountChapterTwoScene } from "./explore-scene.mjs?v=29";
 import { STORY_WORDS, practiceLevel, recordPractice, wordProgress } from "./learning-core.mjs";
 import { renderChapterTwo } from "./chapter-two-view.mjs?v=24";
-import { renderChapterThree } from "./chapter-three-view.mjs?v=29";
+import { renderChapterThree } from "./chapter-three-view.mjs?v=40";
 import { mountChapterThreeScene } from "./chapter-three-scene.mjs?v=29";
-import { renderChapterFour } from "./chapter-four-view.mjs?v=37";
+import { renderChapterFour } from "./chapter-four-view.mjs?v=40";
 import { mountChapterFourScene } from "./chapter-four-scene.mjs?v=37";
 import { CHAPTER_FOUR_REPORTS, CHAPTER_FOUR_REVIEW_PHRASES } from "./chapter-four-content.mjs";
 import {
@@ -19,7 +19,7 @@ import {
   advanceChapterFourShips, returnChapterFourShips, chooseChapterFourFireOrder,
   supportChapterFourFire, finishChapterFourFire, speakChapterFourSignal,
   writeChapterFourWord, finishChapterFour, reviewChapterFourWord,
-} from "./chapter-four-core.mjs";
+} from "./chapter-four-core.mjs?v=40";
 import { CHAPTER_THREE_PEOPLE, CHAPTER_THREE_STATIONS, CHAPTER_THREE_TRIALS } from "./chapter-three-content.mjs";
 import {
   canEnterChapterThree, chapterThreeState, startChapterThree, visitChapterThreeStation,
@@ -27,11 +27,11 @@ import {
   advanceChapterThreeDraft, answerChapterThreeDraft, answerChapterThreeTrial, chooseChapterThreeTrialAction,
   persuadeChapterThreePerson, nextChapterThreeWriting, writeChapterThreeWord,
   inviteChapterThreeGuest, sealChapterThree, finishChapterThree, reviewChapterThreeWord,
-} from "./chapter-three-core.mjs";
+} from "./chapter-three-core.mjs?v=40";
 import {
   CHAPTER_CHECKPOINTS_KEY, CHAPTER_PRACTICE_KEY, CHAPTER_BACKUP_KEY,
   chapterUnlocked, chapterComplete, prepareChapterReplay, mergePracticeLearning,
-} from "./chapter-replay.mjs";
+} from "./chapter-replay.mjs?v=40";
 import { isIOSInAppBrowser } from "./speech-environment.mjs";
 import { CHAPTER_TWO_CARDS } from "./chapter-two-content.mjs?v=24";
 import {
@@ -150,6 +150,7 @@ const CHARACTERS = [
 
 const root = document.getElementById("app");
 const announcer = document.getElementById("announcer");
+let restoredHouseholds = 0;
 let game = loadGame();
 let mainGame = game;
 let practice = loadPractice();
@@ -216,9 +217,12 @@ function loadGame() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (isValidState(stored)) {
-      if (stored.cityName === "霜华城") {
-        stored.cityName = "瑄宝的王国";
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+      const rename = stored.cityName === "霜华城";
+      if (rename) stored.cityName = "瑄宝的王国";
+      restoredHouseholds = restoreCareRewards(stored);
+      if (rename || restoredHouseholds) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stored)); }
+        catch { /* Keep the existing city in memory if storage is full. */ }
       }
       return stored;
     }
@@ -226,7 +230,7 @@ function loadGame() {
   return newGame();
 }
 
-function saveGame(next) {
+function saveGame(next, message = "") {
   game = next;
   try {
     if (practice) {
@@ -239,11 +243,12 @@ function saveGame(next) {
         practice = null;
         game = mainGame;
         ui.view = "city";
-        announce("练习完成。英语进步已记下，主线进度继续保留。");
+        announce("练习完成，英语进步已记下。主线居民户数和故事进度不变。");
       }
     } else {
       mainGame = next;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      if (message) announce(message);
     }
   }
   catch { announce("当前浏览器无法保存进度，请检查隐私浏览设置。"); }
@@ -319,6 +324,13 @@ function gameDay() {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+function careMessage(chapter) {
+  const reward = chapter?.careReward;
+  if (!Number.isInteger(reward?.total)) return "";
+  const welcome = reward.returned ? "一户居民回家了！" : "一户新居民搬来了！";
+  return `${welcome}主城居民 +1 户（${reward.total - 1} → ${reward.total} 户）${chapter.aftercare === "people" ? "，城池信任 +1" : ""}。`;
+}
+
 function renderResidentWork() {
   const work = dailyWorkStatus(game, gameDay());
   return `<section class="resident-work" aria-label="居民劳作与寻宝"><div class="work-heading"><span class="eyebrow">Resident Work · 居民劳作</span><strong>今日可派 ${work.remaining} / ${DAILY_WORK_LIMIT} 次</strong></div>
@@ -326,6 +338,7 @@ function renderResidentWork() {
     <div class="work-actions">${Object.entries(CITY_WORK).map(([type, job]) => `<div class="work-option"><button type="button" data-action="dispatch-work" data-task="${type}" ${!work.remaining || householdCount(game) < job.people ? "disabled" : ""}><strong lang="en">${job.englishName}</strong><small>${job.name} · ${job.people} 户居民 · +${job.amount} ${job.resource === "food" ? "粮食" : job.resource === "material" ? "建材" : "魔力"}</small></button><button type="button" class="work-listen" data-action="story-audio" data-phrase="${job.phrase}" aria-label="听 ${job.englishName}">▶</button></div>`).join("")}</div>
     ${work.lastTask && work.lastDay === gameDay() ? `<p class="work-last">最近一次：${CITY_WORK[work.lastTask]?.name || "居民劳作"}。${work.remaining ? "还可以继续派遣。" : "明天会恢复派遣次数。"}</p>` : ""}
     ${game.city.displaced > 0 ? `<p class="work-last">${game.city.displaced} 户居民暂住别处；照料或修复家园后有机会回来。</p>` : ""}
+    <p><strong>主城居民 · ${householdCount(game)} 户</strong><br>第 3 次派遣结束时，城池完好且还有粮食，居民就会增加 1 户。第三、四章结尾选择照顾居民，每章也能增加 1 户。主城有足够多的居民，才能帮助瑄宝统一天下。</p>
   </section>`;
 }
 
@@ -334,6 +347,9 @@ function render() {
   const c4Scroll = root.querySelector(".c4-panel")?.scrollTop || 0;
   const c3Stage = ui.view === "chapter3" ? chapterThreeState(game).stage : null;
   const c4Stage = ui.view === "chapter4" ? chapterFourState(game).stage : null;
+  const care = careMessage(ui.view === "chapter3" ? game.chapter3 : ui.view === "chapter4" ? game.chapter4 : null);
+  const chapterHelpers = { escapeHtml, bilingualTitle, portrait, speechBrowserNote, isPractice: Boolean(practice),
+    careNotice: care ? `<p class="task-success" role="status"><strong lang="en">One more family!</strong><br>${escapeHtml(care)}</p>` : "" };
   unmountTownScene?.();
   unmountTownScene = null;
   unmountWorldScene?.();
@@ -348,7 +364,7 @@ function render() {
     </header>
       ${practice ? `<div class="practice-banner"><span>练习重玩第${["一", "二", "三", "四"][practice.chapter - 1]}章：原主线已保留</span><button type="button" data-action="practice-exit">结束练习 · 返回主线</button></div>` : ""}
     <main class="main-stage" id="mainStage">
-      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "chapter3" ? renderChapterThree(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "chapter4" ? renderChapterFour(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "journey" ? renderJourney() : ui.view === "words" ? renderWords() : renderChronicle()}
+      ${ui.view === "city" ? renderCity() : ui.view === "explore" ? renderExplore() : ui.view === "battle" ? renderBattle() : ui.view === "chapter2" ? renderChapterTwo(game, ui, { escapeHtml, bilingualTitle, portrait, speechBrowserNote }) : ui.view === "chapter3" ? renderChapterThree(game, ui, chapterHelpers) : ui.view === "chapter4" ? renderChapterFour(game, ui, chapterHelpers) : ui.view === "journey" ? renderJourney() : ui.view === "words" ? renderWords() : renderChronicle()}
     </main>
     <div class="toast" id="toast" role="status"></div>
     ${ui.renameOpen ? renderRename() : ""}
@@ -656,6 +672,7 @@ function renderChapterIntro() {
   const oldSave = mode === "rewrite" && chapter > 1 && !isValidState(checkpoints()[chapter]);
   return `<div class="modal-backdrop"><div class="rename-dialog chapter-rules" role="dialog" aria-modal="true" aria-labelledby="chapterRulesTitle"><span class="eyebrow">Chapter ${chapter} · 行动前先看规则</span><h2 id="chapterRulesTitle">第${["", "一", "二", "三", "四"][chapter]}章 · ${names[chapter]}</h2>
     <p>${chapter === 1 ? "经营小城、探索四处地点，再定三轮渡口预案和赤壁前夜的道路；第二章才实际护送江边居民。" : chapter === 2 ? game.battle.planVersion === 2 ? "按第一章的预案回城准备，核对两艘船和江路，再实际护送居民、下令并记录安全路线；粮仓、医馆、哨塔和渡口可提供帮助。" : "旧版第一章的救援结果会保留；本章接应仍在江边的居民和物资，再核对船桥、下令并记录安全路线。" : chapter === 3 ? "第三章分三段：走访江东水寨并听三方诉求；在盟约桌摆承诺、用两轮沙盘检验；逐一商议、写下三条约定并邀请盖印。承诺可反复调整，签约时才扣显示的物资。" : "周瑜提出联军箭矢不足；瑄宝查看江雾和现有船只，提出草船借箭，再准备草船并亲自率队执行。之后与孙刘联盟参加赤壁之战。点选航线、转向和返航；每一步会改变江面。冰雪魔法可选，没有魔力也能完成。"}</p>
+    ${chapter === 3 || chapter === 4 ? `<p class="rules-note">${mode === "practice" ? "练习中选择照顾居民，主线户数不变。" : `本章结尾选择“照顾居民”，主城居民 +1 户${chapter === 4 ? "，城池信任 +1" : ""}。有暂时迁出的居民时，优先迎回一户。`}</p>` : ""}
     <p>英语线索可听、可读，中文提示可随时打开。答错可以重试或跟着线索继续；${chapter === 1 ? "这一章只评估预案准备，第二章的行动才决定江边居民能否归城。" : "居民的结果由行动选择决定。"}进度在当前浏览器分段保存。</p>
     <p>${chapter === 4 ? "来源说明：孙刘联合抗曹、黄盖火攻属于史实背景；诸葛亮草船借箭来自《三国演义》；周瑜提出缺箭、瑄宝献计并执行、冰雪船队参战是瑄宝原创改写。赤壁由瑄宝与孙刘联盟共同获胜。" : "史实背景：赤壁前夕存在孙权、刘备和曹操等势力。瑄宝的小城、冰雪魔法、江路救助和结盟选择是原创改写，长期目标是统一天下。"}</p>
     ${mode === "practice" ? `<p class="rules-note">练习重玩：原主线保留，通关后只把英语练习记录合回主线。</p>` : mode === "rewrite" ? `<p class="rules-note">改写主线：从本章重新开始，后续章节进度重置；旧主线会留在本机备份。${oldSave ? "这份旧存档没有本章开场检查点，将以当前城池状态开始重玩。" : ""}</p>` : ""}
@@ -1363,7 +1380,7 @@ function handleChapterThreeAction(target) {
   }
   if (action === "c3-finish") {
     const next = finishChapterThree(game, target.dataset.id);
-    if (next) saveGame(next);
+    if (next) saveGame(next, careMessage(next.chapter3));
     return;
   }
   if (action === "c3-review") {
@@ -1418,7 +1435,10 @@ function handleChapterFourAction(target) {
     next = reviewChapterFourWord(game, target.dataset.id, "independent");
     if (next) speakEnglish(CHAPTER_FOUR_REVIEW_PHRASES[target.dataset.id]);
   }
-  if (next) { resetChapterFourUi(); saveGame(next); }
+  if (next) {
+    resetChapterFourUi();
+    saveGame(next, action === "c4-aftercare" ? careMessage(next.chapter4) : "");
+  }
 }
 
 root.addEventListener("click", event => {
@@ -1632,6 +1652,7 @@ root.addEventListener("submit", event => {
 });
 
 render();
+if (restoredHouseholds) announce(`已补发照顾居民奖励，主线居民 +${restoredHouseholds} 户，共 ${householdCount(mainGame)} 户。`);
 let renderedGameDay = gameDay();
 setInterval(() => {
   const today = gameDay();

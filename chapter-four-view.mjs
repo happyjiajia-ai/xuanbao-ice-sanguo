@@ -1,5 +1,5 @@
 import { CHAPTER_FOUR_NEW_WORDS, CHAPTER_FOUR_REPORTS, CHAPTER_FOUR_REVIEW_PHRASES, CHAPTER_FOUR_STAGE_TITLES } from "./chapter-four-content.mjs";
-import { chapterFourState } from "./chapter-four-core.mjs";
+import { chapterFourState } from "./chapter-four-core.mjs?v=40";
 import { wordProgress } from "./learning-core.mjs";
 
 const stages = ["council", "prepare", "borrow", "fire", "speak", "write", "outcome", "done"];
@@ -118,13 +118,14 @@ function outcome(game, helpers) {
     <div class="c4-dialogue">${portrait("ruler", "瑄宝")}<p>瑄宝提出草船借箭，亲自率队带回箭束；火攻时打开航道、协调侧翼。周瑜统筹江东，黄盖执行火攻，刘备阵营并肩作战。</p></div>
     <div class="c4-status"><span>借回箭束：${chapter.arrows + (chapter.fireSupport === "arrows" ? 1 : 0)}</span><span>余下箭束：${chapter.arrows}</span><span>船队修整事项：${chapter.result.repair}</span><span>先帮：${chapter.fireOrder === "open" ? "黄盖火船" : "刘备阵营"}</span></div>
     <p>曹操一方退兵。瑄宝的小城仍然独立；各方会记得她的贡献。先选一件战后事务，之后可回城经营。</p>
-    <div class="c4-choices">${choice("c4-aftercare", "repair", "Repair the ships", "修整船队", chapter.result.cityDamage ? "修复本章造成的城池损伤" : "预先加固城池通路 +1")}${choice("c4-aftercare", "people", "Help the people", "照料居民", "城池信任 +1")}${choice("c4-aftercare", "supply", "Get supplies", "补充物资", "建材 +1")}</div></div>`;
+    <div class="c4-choices">${choice("c4-aftercare", "repair", "Repair the ships", "修整船队", chapter.result.cityDamage ? "修复本章造成的城池损伤" : "预先加固城池通路 +1")}${choice("c4-aftercare", "people", "Help the people", "照顾居民", helpers.isPractice ? "练习重玩，主线户数和信任不变" : "主城居民 +1 户 · 城池信任 +1")}${choice("c4-aftercare", "supply", "Get supplies", "补充物资", "建材 +1")}</div></div>`;
 }
 
 function done(game, helpers) {
   const { escapeHtml } = helpers;
   const chapter = chapterFourState(game);
   return `<div class="quest-content">${progress(chapter)}<span class="eyebrow">Chapter Four Complete · 第四章完成</span><h2>赤壁之后，故事继续 <small>Our Story Goes On</small></h2>
+    ${helpers.careNotice || ""}
     <p>瑄宝与孙刘联盟共同获胜。可以回城经营、在天下纪事查看来源与决定，或换一个情境听读本章英语词。</p>
     <div class="c4-review">${CHAPTER_FOUR_NEW_WORDS.map(word => { const count = wordProgress(game, word).independent || 0; return `<button type="button" data-action="c4-review" data-id="${word}" ${chapter.reviewed[word] ? "disabled" : ""}><strong lang="en">${word}</strong><small lang="en">${CHAPTER_FOUR_REVIEW_PHRASES[word]}</small><small>${chapter.reviewed[word] ? "✓ 已回访" : `独立 ${count} 次 · 听新句`}</small></button>`; }).join("")}</div>
     <button type="button" class="primary-command" data-action="view" data-view="city">Back to My City · 回到城池</button><button type="button" class="secondary-command" data-action="view" data-view="chronicle">Our Story · 看天下纪事</button>

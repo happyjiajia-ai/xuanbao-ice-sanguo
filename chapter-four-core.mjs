@@ -1,4 +1,5 @@
 import { recordPractice } from "./learning-core.mjs";
+import { rewardResidentCare } from "./game-core.mjs?v=40";
 import { CHAPTER_FOUR_NEW_WORDS, CHAPTER_FOUR_REPORTS } from "./chapter-four-content.mjs";
 
 const outcomes = ["independent", "assisted", "guided"];
@@ -196,6 +197,7 @@ export function finishChapterFour(state, aftercare) {
   if (aftercare === "people") next.city.trust += 1;
   if (aftercare === "supply") next.resources.material += 1;
   next.history.push(`第四章结束：赤壁获胜后，瑄宝先${{ repair: "修整船队", people: "照料居民", supply: "补充物资" }[aftercare]}。`);
+  if (aftercare === "people") rewardResidentCare(next, 4);
   return next;
 }
 

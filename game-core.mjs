@@ -71,6 +71,23 @@ export function changeHouseholds(state, amount) {
   return householdCount(state) - before;
 }
 
+// Each completed care choice belongs to its own chapter, including in older saves.
+export function rewardResidentCare(state, number) {
+  const chapter = number === 3 ? state.chapter3 : state.chapter4;
+  const choice = number === 3 ? chapter?.priority : chapter?.aftercare;
+  if (chapter?.stage !== "done" || choice !== "people" || chapter.careReward) return false;
+  const returned = state.city.displaced > 0;
+  if (returned) state.city.displaced -= 1;
+  changeHouseholds(state, 1);
+  chapter.careReward = { returned, total: householdCount(state) };
+  state.history.push(`第${number === 3 ? "三" : "四"}章照顾居民，${returned ? "一户居民回到主城" : "一户新居民搬进主城"}。主城居民 +1 户，共 ${chapter.careReward.total} 户。`);
+  return true;
+}
+
+export function restoreCareRewards(state) {
+  return [3, 4].filter(number => rewardResidentCare(state, number)).length;
+}
+
 export function dailyWorkStatus(state, day) {
   const work = state.dailyWork;
   const sameDay = work?.day === day;

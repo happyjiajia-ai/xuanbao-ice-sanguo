@@ -1,4 +1,4 @@
-import { STORAGE_KEY, isValidState, newGame } from "./game-core.mjs";
+import { STORAGE_KEY, isValidState, newGame, changeHouseholds, restoreCareRewards } from "./game-core.mjs?v=40";
 
 export const CHAPTER_CHECKPOINTS_KEY = `${STORAGE_KEY}-chapter-checkpoints`;
 export const CHAPTER_PRACTICE_KEY = `${STORAGE_KEY}-chapter-practice`;
@@ -19,6 +19,15 @@ export function prepareChapterReplay(current, chapter, checkpoint) {
   if (![1, 2, 3, 4].includes(chapter) || !chapterUnlocked(current, chapter)) return null;
   const exact = chapter === 1 || isValidState(checkpoint);
   const base = chapter === 1 ? newGame() : structuredClone(exact ? checkpoint : current);
+  // Without an entry checkpoint the current city still contains the discarded chapters' rewards.
+  if (!exact) {
+    for (const number of [4, 3]) {
+      const reward = base[`chapter${number}`]?.careReward;
+      if (number < chapter || !reward) continue;
+      changeHouseholds(base, -1);
+      if (reward.returned) base.city.displaced = (base.city.displaced || 0) + 1;
+    }
+  }
   if (chapter <= 2) delete base.chapter2;
   if (chapter <= 3) delete base.chapter3;
   delete base.chapter4;
@@ -32,6 +41,7 @@ export function prepareChapterReplay(current, chapter, checkpoint) {
     if (first >= 0) base.history = base.history.slice(0, first);
   }
   base.cityName = current.cityName;
+  restoreCareRewards(base);
   base.learning = structuredClone(current.learning || { words: {} });
   if (current.dailyWork) base.dailyWork = structuredClone(current.dailyWork);
   return { state: base, exact };

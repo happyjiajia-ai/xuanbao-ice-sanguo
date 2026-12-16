@@ -1,4 +1,5 @@
 import { recordPractice } from "./learning-core.mjs";
+import { rewardResidentCare } from "./game-core.mjs?v=40";
 import {
   CHAPTER_THREE_NEW_WORDS, CHAPTER_THREE_PEOPLE, CHAPTER_THREE_PLEDGES,
   CHAPTER_THREE_STATIONS, CHAPTER_THREE_TRIALS, CHAPTER_THREE_WRITING,
@@ -224,6 +225,7 @@ export function finishChapterThree(state, priority) {
   next.chapter3.priority = priority;
   next.chapter3.stage = "done";
   next.history.push(`第三章结束：瑄宝决定先${{ news: "共享消息", people: "照顾居民", city: "守护小城" }[priority]}。`);
+  if (priority === "people") rewardResidentCare(next, 3);
   return next;
 }
 
