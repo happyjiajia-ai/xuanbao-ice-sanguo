@@ -418,6 +418,26 @@ h2 { color: #1d413b; font-size: 22px; line-height: 1.35; }
 .resource { color: #315443; background: #fff9e9; border-color: #d9c9a3; }
 .resource b { color: #6f7453; }
 .resource strong { color: #9b533b; }
+.resource-mark.coin-mark { width: 12px; height: 12px; background: #efb145; border-radius: 50%; border: 1px solid #ad6b24; display: grid; place-items: center; transform: none; }
+.coin-mark::after { content: ""; width: 4px; height: 4px; background: #8a501d; }
+@media (min-width: 851px) {
+  .app-shell .topbar { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+}
+@media (min-width: 851px) and (max-width: 1050px) {
+  .topbar .brand small, .topbar .resource-mark { display: none; }
+  .topbar .resource { min-width: 0; padding: 5px; }
+  .topbar .brand strong { font-size: 15px; white-space: normal; }
+}
+@media (max-width: 600px) {
+  .app-shell .topbar { grid-template-columns: 1fr; gap: 5px; }
+  .topbar .brand { display: none; }
+  .topbar .resources { grid-column: 1; grid-row: 1; justify-self: stretch; gap: 3px; }
+  .topbar .resource { flex: 1; }
+}
+@media (max-width: 360px) {
+  .topbar .resource-mark { display: none; }
+  .topbar .nav-button { font-size: 10px; padding-inline: 0; }
+}
 .city-scene { position: relative; display: block; min-height: calc(100dvh - 68px); overflow: hidden; }
 .city-scene .scene-main { position: absolute; inset: 0; padding: 0; background: #b3e8f2; }
 .city-scene .scene-heading { position: absolute; z-index: 4; top: 18px; left: 24px; right: 340px; min-height: 64px; margin: 0; align-items: center; pointer-events: none; }

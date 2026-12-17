@@ -39,6 +39,17 @@ export const STORY_WORDS = [
   { id: "smoke", meaning: "烟", location: "chapter4", chapter: 4 },
   { id: "signal", meaning: "信号", location: "chapter4", chapter: 4 },
   { id: "back", meaning: "返回", location: "chapter4", chapter: 4 },
+  { id: "bun", meaning: "包子", location: "chapter5", chapter: 5 },
+  { id: "tea", meaning: "茶", location: "chapter5", chapter: 5 },
+  { id: "apple", meaning: "苹果", location: "chapter5", chapter: 5 },
+  { id: "silk", meaning: "丝绸", location: "chapter5", chapter: 5 },
+  { id: "candy", meaning: "糖", location: "chapter5", chapter: 5 },
+  { id: "flower", meaning: "花", location: "chapter5", chapter: 5 },
+  { id: "magic", meaning: "魔力", location: "chapter5", chapter: 5 },
+  { id: "shop", meaning: "商铺", location: "chapter5", chapter: 5 },
+  { id: "coin", meaning: "硬币、铜钱", location: "chapter5", chapter: 5 },
+  { id: "sell", meaning: "卖", location: "chapter5", chapter: 5 },
+  { id: "box", meaning: "箱子", location: "chapter5", chapter: 5 },
 ];
 
 const MODES = ["read", "listen", "speak", "write"];

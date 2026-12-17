@@ -7,16 +7,16 @@ export const CHAPTER_BACKUP_KEY = `${STORAGE_KEY}-chapter-backup`;
 export function chapterUnlocked(state, chapter) {
   return chapter === 1 || chapter === 2 && Boolean(state.historyPath) ||
     chapter === 3 && state.chapter2?.stage === "done" ||
-    chapter === 4 && state.chapter3?.stage === "done";
+    chapter === 4 && state.chapter3?.stage === "done" || chapter === 5 && state.chapter4?.stage === "done";
 }
 
 export function chapterComplete(state, chapter) {
   return chapter === 1 ? Boolean(state.historyPath) : chapter === 2 ? state.chapter2?.stage === "done" :
-    chapter === 3 ? state.chapter3?.stage === "done" : chapter === 4 && state.chapter4?.stage === "done";
+    chapter === 3 ? state.chapter3?.stage === "done" : chapter === 4 ? state.chapter4?.stage === "done" : chapter === 5 && state.chapter5?.stage === "done";
 }
 
 export function prepareChapterReplay(current, chapter, checkpoint) {
-  if (![1, 2, 3, 4].includes(chapter) || !chapterUnlocked(current, chapter)) return null;
+  if (![1, 2, 3, 4, 5].includes(chapter) || !chapterUnlocked(current, chapter)) return null;
   const exact = chapter === 1 || isValidState(checkpoint);
   const base = chapter === 1 ? newGame() : structuredClone(exact ? checkpoint : current);
   // Without an entry checkpoint the current city still contains the discarded chapters' rewards.
@@ -30,13 +30,14 @@ export function prepareChapterReplay(current, chapter, checkpoint) {
   }
   if (chapter <= 2) delete base.chapter2;
   if (chapter <= 3) delete base.chapter3;
-  delete base.chapter4;
-  if (chapter <= 2 || !exact) {
+  if (chapter <= 4) delete base.chapter4;
+  delete base.chapter5;
+  if (chapter <= 2 || (!exact && chapter < 5)) {
     delete base.factions;
     delete base.companions;
   }
   if (!exact) {
-    const marker = chapter === 2 ? "第二章：" : chapter === 3 ? "第三章：" : "第四章：";
+    const marker = chapter === 2 ? "第二章：" : chapter === 3 ? "第三章：" : chapter === 4 ? "第四章：" : "第五章：";
     const first = base.history.findIndex(item => item.startsWith(marker));
     if (first >= 0) base.history = base.history.slice(0, first);
   }

@@ -1,6 +1,6 @@
 import { CHAPTER_FOUR_NEW_WORDS, CHAPTER_FOUR_REPORTS, CHAPTER_FOUR_REVIEW_PHRASES, CHAPTER_FOUR_STAGE_TITLES } from "./chapter-four-content.mjs";
 import { chapterFourState } from "./chapter-four-core.mjs?v=40";
-import { wordProgress } from "./learning-core.mjs";
+import { wordProgress } from "./learning-core.mjs?v=42";
 
 const stages = ["council", "prepare", "borrow", "fire", "speak", "write", "outcome", "done"];
 
@@ -124,7 +124,7 @@ function outcome(game, helpers) {
 function done(game, helpers) {
   const { escapeHtml } = helpers;
   const chapter = chapterFourState(game);
-  return `<div class="quest-content">${progress(chapter)}<span class="eyebrow">Chapter Four Complete · 第四章完成</span><h2>赤壁之后，故事继续 <small>Our Story Goes On</small></h2>
+  return `<div class="quest-content">${progress(chapter)}<span class="eyebrow">Chapter Four Complete · 第四章完成</span><h2>赤壁之后，故事继续 <small>Our Story Goes On</small></h2><button class="primary-command" data-action="start-chapter5">Chapter Five · 前往南郡</button>
     ${helpers.careNotice || ""}
     <p>瑄宝与孙刘联盟共同获胜。可以回城经营、在天下纪事查看来源与决定，或换一个情境听读本章英语词。</p>
     <div class="c4-review">${CHAPTER_FOUR_NEW_WORDS.map(word => { const count = wordProgress(game, word).independent || 0; return `<button type="button" data-action="c4-review" data-id="${word}" ${chapter.reviewed[word] ? "disabled" : ""}><strong lang="en">${word}</strong><small lang="en">${CHAPTER_FOUR_REVIEW_PHRASES[word]}</small><small>${chapter.reviewed[word] ? "✓ 已回访" : `独立 ${count} 次 · 听新句`}</small></button>`; }).join("")}</div>
