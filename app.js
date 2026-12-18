@@ -655,15 +655,251 @@ function renderJourney() {
     ${renderReplaySection()}</section>`;
 }
 
-function renderWords() {
-  const learned = STORY_WORDS.filter(word => { const progress = wordProgress(game, word.id); return (progress.independent || 0) + (progress.assisted || 0) + (progress.guided || 0) > 0; });
-  const chapters = [[1, "First Chapter", "第一章 · 赤壁前夜", "view", "explore", "Explore · 回到探索"], [2, "Second Chapter", "第二章 · 江上的归路", "start-chapter2", "", "Chapter Two · 回到江路"], [3, "Third Chapter", "第三章 · 江东的盟约", "start-chapter3", "", "Chapter Three · 回到江东"], [4, "Fourth Chapter", "第四章 · 赤壁：借箭与江火", "start-chapter4", "", "Chapter Four · 回到赤壁"], [5, "Fifth Chapter", "第五章 · 荆州风云", "start-chapter5", "", "Market · 回到水街"]];
-  return `<section class="chronicle-scene words-scene" aria-labelledby="wordsTitle"><div class="chronicle-header"><span class="eyebrow">Liana's Words · 瑄宝学过的词</span><h1 id="wordsTitle" class="dual-title">${bilingualTitle("My Words", "我的词库")}</h1><p>这些词来自瑄宝做过的事。独立完成、借提示完成和跟着线索继续会分别记录。</p></div><p class="words-count">已学 ${learned.length} 个词</p>${learned.length ? chapters.map(([chapter, english, chinese, action, view, label]) => {
-    const words = learned.filter(word => (word.chapter || 1) === chapter);
-    if (!words.length) return "";
-    return `<section class="word-chapter"><div class="word-chapter-head"><h2 class="dual-title">${bilingualTitle(english, chinese)}</h2><button type="button" class="secondary-command" data-action="${action}" ${view ? `data-view="${view}"` : ""} ${chapterUnlocked(game, chapter) ? "" : "disabled"}>${label}</button></div><div class="word-list">${words.map(word => { const progress = wordProgress(game, word.id); return `<div class="word-card"><strong lang="en">${word.id}</strong><span>${word.meaning}</span><small>独立 ${progress.independent} 次 · 提示 ${progress.assisted} 次${progress.guided ? ` · 跟着线索 ${progress.guided} 次` : ""}</small></div>`; }).join("")}</div></section>`;
-  }).join("") : `<div class="words-empty"><p>学过的英语词会出现在这里。先去章节旅程看看故事。</p><button type="button" class="primary-command" data-action="view" data-view="journey">Journey · 前往章节旅程</button></div>`}</section>`;
+const campKey=STORAGE_KEY+'.camp2';
+let campRound, campPage='', campFlash='', campAudio;
+const campNames=['冰晶消消乐','魔法泡泡','冰雪拼拼乐'];
+function campLoad(){
+ const old=game.learning?.iceBook;
+ return JSON.parse(localStorage.getItem(campKey)||'null')||{points:old?.points||0,days:old?.days||{},cards:old?.cards||{},best:0};
 }
+function campMix(items){
+ const a=[...items];
+ for(let i=a.length-1;i>0;i--){
+  const k=Math.floor(Math.random()*(i+1));
+  [a[i],a[k]]=[a[k],a[i]];
+ }
+ return a;
+}
+function campCard(d,w){
+ const p=wordProgress(game,w.id).independentModes||{};
+ return {read:!!p.read,listen:!!p.listen,level:p.write?3:0,...d.cards[w.id]};
+}
+function campMode(c){
+ return c.retry??(!c.read?0:!c.listen?1:2);
+}
+function campButton(action,label,n='',extra=''){
+ return `<button type="button" data-camp="${action}" data-i="${n}" ${extra}>${label}</button>`;
+}
+function campStart(mode,only){
+ const d=campLoad(), today=d.days[gameDay()]||[];
+ const rank=w=>{
+  const c=campCard(d,w);
+  return (today.includes(w.id)?30:0)+(c.error?-10:c.master?10:c.first?-3:0)+(mode===campMode(c)?-2:0);
+ };
+ let pool=campMix(STORY_WORDS).sort((a,b)=>rank(a)-rank(b));
+ if(only)pool=[only,...pool.filter(w=>w!==only)];
+ const m=mode<0?campMode(campCard(d,pool[0])):mode;
+ if(mode<0){
+  const group=pool.filter(w=>campMode(campCard(d,w))===m);
+  pool=m===0&&group.length<3?[...group,...pool.filter(w=>!group.includes(w)).slice(0,3-group.length)]:group;
+ }
+ const words=pool.slice(0,only&&m!==0?1:5);
+ campPage='';
+ campRound={m,words,done:[],miss:[],chain:0,auto:mode<0&&!only,
+ tiles:campMix(words.flatMap((w,i)=>[i,i+words.length])),hidden:words.every(w=>campCard(d,w).read)};
+ campPrepare();
+}
+function campPrepare(){
+ const r=campRound,w=r.words[r.done.length];
+ if(!w)return;
+ const c=campCard(campLoad(),w);
+ r.msg='';r.picked=[];r.show=false;
+ if(r.m===1){
+  r.opts=campMix([w,...campMix(STORY_WORDS.filter(x=>x!==w)).slice(0,c.listen?4:2)]);
+  speakEnglish(w.id);
+ }
+ if(r.m===2){
+  r.level=c.level;
+  const count=[1,2,w.id.length,w.id.length][r.level];
+  r.mask=campMix(Array.from(w.id,(_,i)=>i)).slice(0,count).sort((a,b)=>a-b);
+  r.letters=campMix([...r.mask.map(i=>w.id[i]),...campMix('abcdefghijklmnopqrstuvwxyz').filter(x=>!w.id.includes(x)).slice(0,count<3?3:1)]);
+ }
+}
+function campTone(){
+ try{
+  const ctx=campAudio??=new AudioContext();
+  [659,988,1318].forEach((f,i)=>{
+   const t=ctx.currentTime+i*.08,o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.value=f;o.connect(g).connect(ctx.destination);
+   g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.start(t);o.stop(t+.35);
+  });
+ }catch{}
+}
+function campMark(w,ok){
+ const r=campRound,d=campLoad(),c=d.cards[w.id]=campCard(d,w),day=gameDay(),today=d.days[day]??=[];
+ const before=d.points;
+ if(!ok){
+  if(!r.miss.includes(w)&&r.m===2)c.level=Math.max(0,c.level-1);
+  r.miss.push(w);r.chain=0;c.error=true;c.retry=r.m;
+  r.msg='再试一次 · '+w.id+' 是「'+w.meaning+'」';
+ }else{
+  r.done.push(w);
+  if(!r.miss.includes(w)){
+   if(c.retry===r.m||c.retry==null){delete c.retry;c.error=false}
+   if(r.m===0)c.read=true;
+   if(r.m===1)c.listen=true;
+   if(r.m===2)c.level=Math.min(3,c.level+1);
+   if(!today.includes(w.id)){
+    today.push(w.id);
+    if(today.length===5)d.points+=2;
+   }
+   if(!c.master&&!c.error&&c.read&&c.listen&&r.level===3&&r.m===2&&c.first&&c.first!==day){
+    c.master=true;d.points++;
+   }
+   c.first||=day;
+   d.best=Math.max(d.best,++r.chain);
+  }
+  r.msg='✦ '+w.id+' · '+w.meaning+(d.points>before?'　军功 +'+(d.points-before):'');
+  campTone();speakEnglish(w.id);
+ }
+ localStorage.setItem(campKey,JSON.stringify(d));
+}
+function campCrystal(){
+ return `<span class="rune" aria-hidden="true"><svg viewBox="0 0 48 64">
+ <path fill="#95ffff" stroke="white" stroke-width="2" d="M24 2 44 23 39 45 24 62 6 42 4 22Z"/>
+ <path fill="#438cff" d="M4 22 17 26 24 62 6 42Z"/>
+ <path fill="#7944ee" d="M32 24 44 23 39 45 24 62Z"/>
+ <path fill="#34caff" d="M17 26 32 24 24 62Z"/>
+ <path fill="white" d="M24 2 17 26 4 22Z M32 9 34 17 42 19 34 21 32 30 30 21 22 19 30 17Z"/>
+ </svg></span>`;
+}
+function campCast(amount){
+ const button=document.querySelector('#camp [data-camp=cash]');
+ if(!button||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ button.classList.add('casting');
+ const rune=button.querySelector('.rune');
+ for(let i=0;i<26;i++){
+  const star=document.createElement('i');
+  star.textContent=i%4?'✦':'❄';
+  star.style.setProperty('--angle',i*137.5+'deg');
+  star.style.setProperty('--radius',48+i%6*9+'px');
+  star.style.animationDelay=i%6*32+'ms';
+  rune.append(star);
+ }
+ const gain=document.createElement('strong');
+ gain.textContent='✧ 魔力 +'+amount+' ✧';
+ button.append(gain);
+ setTimeout(()=>{
+  rune.querySelectorAll('i').forEach(el=>el.remove());
+  gain.remove();
+  button.classList.remove('casting');
+ },1750);
+}
+function renderWords(){
+ const d=campLoad(),b=campButton,r=campRound,all=STORY_WORDS,card=w=>campCard(d,w);
+ const n=all.filter(w=>card(w).master).length,num=Math.min(5,d.days[gameDay()]?.length||0);
+ let body='';
+ if(r){
+  const w=r.words[r.done.length],size=r.words.length;
+  body='<div class="cplay">'+b('home','‹ 退出')+'　'+campNames[r.m]+'　'+r.done.length+' / '+size+'　🔥 '+r.chain;
+  if(!w)body+='<h1>🏆 挑战完成</h1><p>独立答对 '+r.words.filter(x=>!r.miss.includes(x)).length+' 个 · 今日进度 '+num+'/5</p>'+b('go','再玩一局',r.auto?-1:r.m)+b('home','回训练营');
+  else if(r.wait&&r.m)body+='<h1>✨ '+(r.m===2?'🎁':'🫧')+'</h1>';
+  else if(!r.m){
+   body+='<h2>找出意思相同的两块冰晶</h2><div class="cpairs">'+r.tiles.map((v,i)=>{
+    const x=r.words[v%size],gone=r.done.includes(x);
+    return b('tile',r.hidden&&!r.picked.includes(i)?'❄':v<size?x.id:x.meaning,i,gone?'disabled style="visibility:hidden"':r.picked.includes(i)?'class="lit"':'');
+   }).join('')+'</div>';
+  }else if(r.m===1){
+   body+='<h2>听一听，戳破正确的泡泡</h2>'+b('hear','▶ 再听一次')+b('hint',r.show?w.meaning:'看提示')+'<div class="cbubbles">'+r.opts.map((x,i)=>b('pop',x.id,i,'style="animation-delay:-'+i+'s;animation-duration:'+(r.opts.length===3?5:3)+'s"')).join('')+'</div>';
+  }else{
+   body+='<h2>🔒 '+w.meaning+'</h2>'+b('hear','▶ 听单词');
+   if(r.level===3)body+='<form id="spellCamp"><input aria-label="英文拼写" autocomplete="off" spellcheck="false" required><button>开宝箱</button></form>';
+   else body+='<h1>'+Array.from(w.id,(x,i)=>r.mask.includes(i)?r.letters[r.picked[r.mask.indexOf(i)]]||'_':x).join(' ')+'</h1>'+r.letters.map((x,i)=>b('letter',x,i,r.picked.includes(i)?'disabled':'')).join('');
+  }
+  body+='<p role="status">'+(r.msg||'✧ 最高连击 '+d.best)+'</p></div>';
+ }else if(campPage){
+  body=b('home','‹ 返回训练营')+'<h2>'+campPage+'</h2><div class="clist">'+(all.filter(w=>campPage==='我的词库'||card(w).error).map(w=>{
+   const c=card(w),i=all.indexOf(w);
+   return '<article>'+b('say','▶ '+w.id,i)+' '+w.meaning+'<p>'+(c.master?'★ 已掌握　':'')+(c.read?'✓':'○')+'认读　'+(c.listen?'✓':'○')+'听音　拼写 '+c.level+'/3</p>'+b('single',campNames[campMode(c)],i)+'</article>';
+  }).join('')||'没有错词，继续保持！')+'</div>';
+ }else{
+  body=`<div class="chero"><small>❄　LIANA’S ICE KINGDOM　❄</small><h1>单词训练营</h1>已掌握 ${n} / ${all.length}　 ·　最高连击 ${d.best}
+  <p>今日挑战　${num} / 5　 ·　${num===5?'已获得 2 军功':'独立答对 5 个不同单词，得 2 军功'}</p>
+  ${b('go',num===5?'继续训练 ›':'开始训练 ›',-1)}</div>
+  <div class="cgames">${campNames.map((x,i)=>b('go','<span>'+['🧊','🫧','🧩'][i]+'</span>'+x+'<small>'+['配对消除','听音戳泡泡','拼词开宝箱'][i]+'</small>',i)).join('')}</div>
+  ${b('list','📖 我的词库')}${b('wrong','⭐ 错词复习 · '+all.filter(w=>card(w).error).length)}
+  <p>军功 ${d.points}　 ·　魔力 ${game.resources.magic}</p>
+  ${b('cash',campCrystal()+(practice?'重玩中暂停兑换':'一键转化魔力 · 1 : 1'),'',(practice||!d.points)?'disabled':'')}
+  <div role="status">${campFlash}</div>
+  <section class="campRules" aria-label="怎么赚军功">
+   <h2>🏅 怎么赚军功？</h2>
+   <p><b>每日挑战　+2 军功</b><br>三个游戏都算！今天自己答对 5 个不同的词，就能领一次。同一个词一天只算一次。</p>
+   <p><b>首次掌握　+1 军功</b><br>先会配对、听音，再练到能自己输入整个单词。第一次独立答对这个词后，最早第二天才能靠完整拼写拿到奖励。每个词只奖一次。</p>
+   <details><summary>答错了、看了提示怎么办？</summary>
+    <p>不扣军功！这个词本局不计进度，下一局再自己答对就算。可以反复听发音。有错词时，先去「错词复习」练对那一项。</p>
+    <p>两种奖励可以一起拿。比如今天完成每日挑战，还首次掌握了 1 个词，就能得到 3 军功。连击和重复练习不额外发军功。</p>
+   </details>
+   <p>1 军功换 1 魔力，点一次会换掉全部军功。</p>
+  </section>`;
+ }
+ return '<section id="camp">'+body+'</section>';
+}
+
+function campPaint(){
+ const el=document.querySelector('#camp');
+ if(el)el.outerHTML=renderWords();
+}
+function campFinish(ok){
+ const r=campRound,w=r.words[r.done.length];
+ campMark(w,ok);
+ if(!ok){r.picked=[];campPaint();return}
+ r.wait=true;campPaint();
+ setTimeout(()=>{
+  if(r!==campRound)return;
+  r.wait=false;campPrepare();campPaint();
+ },950);
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='spellCamp')return;
+ e.preventDefault();
+ const r=campRound;
+ if(r&&!r.wait)campFinish(e.target.querySelector('input').value.trim().toLowerCase()===r.words[r.done.length].id);
+});
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('#camp [data-camp]');
+ if(!btn)return;
+ const a=btn.dataset.camp,i=Number(btn.dataset.i),r=campRound,w=r?.words[r.done.length];
+ campFlash='';
+ if(a==='home'){campRound=null;campPage=''}
+ else if(a==='go')campStart(i);
+ else if(a==='list'||a==='wrong')campPage=a==='list'?'我的词库':'错词复习';
+ else if(a==='say')return speakEnglish(STORY_WORDS[i].id);
+ else if(a==='single')campStart(-1,STORY_WORDS[i]);
+ else if(a==='cash'){
+  const d=campLoad(),amount=d.points;
+  if(!amount||practice)return;
+  const s=structuredClone(game);
+  s.resources.magic+=amount;
+  d.points=0;
+  localStorage.setItem(campKey,JSON.stringify(d));
+  campTone();campFlash='✨ 魔力 +'+amount;
+  saveGame(s,campFlash);campCast(amount);return;
+ }
+ else if(!w||r.wait)return;
+ else if(a==='hear')return speakEnglish(w.id);
+ else if(a==='hint'){r.show=true;campMark(w,false);r.msg='看中文找泡泡，下次再独立听一听'}
+ else if(a==='pop')return campFinish(r.opts[i]===w);
+ else if(a==='letter'){
+  r.picked.push(i);
+  if(r.picked.length===r.mask.length)return campFinish(r.mask.every((k,j)=>w.id[k]===r.letters[r.picked[j]]));
+ }
+ else if(a==='tile'){
+  if(r.picked.includes(i))return;
+  r.picked.push(i);
+  if(r.picked.length===2){
+   const [x,y]=r.picked.map(k=>r.tiles[k]),n=r.words.length,target=r.words[x%n];
+   const ok=Math.abs(x-y)===n;
+   r.wait=true;campPaint();
+   if(ok)document.querySelectorAll('#camp .lit').forEach(el=>el.classList.add('shatter'));
+   setTimeout(()=>{
+    if(campRound!==r)return;
+    campMark(target,ok);r.wait=false;r.picked=[];campPaint();
+   },ok?400:800);
+   return;
+  }
+ }
+ campPaint();
+},true);
 
 function renderChronicle() {
   const done = LOCATIONS.filter(location => game.quests[location.id]).length;
