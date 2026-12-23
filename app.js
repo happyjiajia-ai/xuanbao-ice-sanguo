@@ -743,7 +743,7 @@ function campMark(w,ok){
     today.push(w.id);
     if(today.length===5)d.points+=2;
    }
-   if(!c.master&&!c.error&&c.read&&c.listen&&r.level===3&&r.m===2&&c.first&&c.first!==day){
+   if(!c.master&&!c.error&&c.read&&c.listen&&r.level===3&&r.m===2&&c.first){
     c.master=true;d.points++;
    }
    c.first||=day;
@@ -824,7 +824,7 @@ function renderWords(){
   <section class="campRules" aria-label="怎么赚军功">
    <h2>🏅 怎么赚军功？</h2>
    <p><b>每日挑战　+2 军功</b><br>三个游戏都算！今天自己答对 5 个不同的词，就能领一次。同一个词一天只算一次。</p>
-   <p><b>首次掌握　+1 军功</b><br>先会配对、听音，再练到能自己输入整个单词。第一次独立答对这个词后，最早第二天才能靠完整拼写拿到奖励。每个词只奖一次。</p>
+   <p><b>首次掌握　+1 军功</b><br>先会配对、听音，再练到能自己输入整个单词。完成完整拼写并满足掌握条件后立即获得。每个词只奖一次。</p>
    <details><summary>答错了、看了提示怎么办？</summary>
     <p>不扣军功！这个词本局不计进度，下一局再自己答对就算。可以反复听发音。有错词时，先去「错词复习」练对那一项。</p>
     <p>两种奖励可以一起拿。比如今天完成每日挑战，还首次掌握了 1 个词，就能得到 3 军功。连击和重复练习不额外发军功。</p>
