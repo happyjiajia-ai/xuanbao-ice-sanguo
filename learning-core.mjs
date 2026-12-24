@@ -1,3 +1,5 @@
+﻿import { marketWords } from "./chapter-five-orders.mjs";
+
 export const STORY_WORDS = [
   { id: "food", meaning: "粮食", location: "village" },
   { id: "boat", meaning: "船", location: "ferry" },
@@ -51,6 +53,10 @@ export const STORY_WORDS = [
   { id: "sell", meaning: "卖", location: "chapter5", chapter: 5 },
   { id: "box", meaning: "箱子", location: "chapter5", chapter: 5 },
 ];
+
+// Keep the original chapter and progress for returning words such as "share".
+const existingWords = new Set(STORY_WORDS.map(word => word.id));
+STORY_WORDS.push(...marketWords.filter(word => !existingWords.has(word.id)));
 
 const MODES = ["read", "listen", "speak", "write"];
 const OUTCOMES = ["independent", "assisted", "guided"];

@@ -1,4 +1,4 @@
-.c5 { display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,34vw,490px); min-height:560px; height:calc(100dvh - 68px); background:#fff5dd; color:#412d28 }
+﻿.c5 { display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,34vw,490px); min-height:560px; height:calc(100dvh - 68px); background:#fff5dd; color:#412d28 }
 .c5-world,.c5-stage { position:relative; overflow:hidden }
 .c5-stage { position:absolute; inset:0; background:#b9dada }
 .c5-stage canvas { touch-action:none; display:block }
@@ -21,6 +21,10 @@
 .c5-picture { font-size:46px; line-height:1.4 }
 .c5-line { margin:12px 0 }
 .c5-line button { font-size:18px; padding:10px; min-width:70px }
+.c5-practice .c5-prompt { font-size:19px; text-align:left; line-height:1.55; padding:12px; border-radius:10px; background:#eff6eb; color:#164b44 }
+.c5-options { display:grid; gap:5px }
+.c5-options button { margin:0 }
+.c5-practice .c5-note { overflow-wrap:anywhere }
 .c5-grid button { overflow-wrap:anywhere }
 @media(max-width:480px) {
  .c5-nav button { font-size:14px; padding:5px }

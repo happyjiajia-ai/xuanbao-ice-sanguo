@@ -1,6 +1,7 @@
+﻿import { lessonFor } from "./chapter-five-orders.mjs";
 import { shops, stops, ready, opened, trading, value, upgradeCost, units,
   ships, requestedShip, exchangeOffers, decorations, fairStores, fairIncome, fairUsed, canDock, caravanCost,
-  partners, routes, teamReady, premium, voyageUsed, routeProblem, tripTime } from "./chapter-five-core.mjs?v=42";
+  partners, routes, teamReady, premium, voyageUsed, routeProblem, tripTime } from "./chapter-five-core.mjs";
 
 const button = (action, label, id = "", disabled = false, style = "") =>
   `<button type="button" class="${style}" data-action="c5-${action}" data-id="${id}" ${disabled ? "disabled" : ""}>${label}</button>`;
@@ -8,35 +9,27 @@ const primary = (action, label, id, disabled) => button(action, label, id, disab
 export const sourceFive = "史实中，周瑜等与曹仁争夺江陵，周瑜领南郡太守。《三国演义》写赵云抢先取城。瑄宝复市、获授南郡是原创改写。";
 
 const pictures = ["🥟", "🍵", "🍎", "🧵", "🍬", "🌷"];
-const shopNames = ["Bun Shop", "Tea Shop", "Fruit Shop", "Silk Shop", "Candy Shop", "Flower Shop"];
-const numberWords = ["One", "Two", "Three"];
+const shopNames = [["Bun Shop", "包子铺"], ["Tea Shop", "茶肆"], ["Fruit Shop", "果子铺"], ["Silk Shop", "布庄"], ["Candy Shop", "糖坊"], ["Flower Shop", "花铺"]];
 const shipPictures = ["🌾", "🌲", "❄️"];
 
 function orderPanel(c) {
   const { step, assisted, heard } = c.order;
-  const [, word] = shops[c.selected];
-  const count = units(c);
-  const unit = { tea:"cup of tea", silk:"roll of silk", candy:"piece of candy" }[word] || word;
-  const plural = unit.replace(/^(\w+)/, "$1s");
-  const phrase = [`${count === 1 ? "One " + unit : "Two " + plural}, please.`, word, "Here you are!", word][step];
-  const hint = [phrase, `It starts with ${word[0]}.`, "Listen. Then say it with me.", `Spell it. ${word.split("").join(" · ")}`][step];
-  const task = ["Listen. How many?", "Look and choose the word.", "Listen and say it.", "Listen and write the word."][step];
-  const icon = pictures[c.selected];
-  const choices = [word, shops[(c.selected + 1) % 6][1], shops[(c.selected + 3) % 6][1]].sort();
-  return `<section class="c5-practice" lang="en"><small>Order · ${step + 1} / 4</small>
-    <h2>${task}</h2>
-    <div class="c5-picture" aria-hidden="true">${step === 0 ? "👂" : step === 2 ? icon.repeat(count) : icon}</div>
-    ${step === 2 ? "<h2>Here you are!</h2><p>Say it out loud. No recording.</p>" : ""}
-    ${button("audio", "▶ Listen", phrase)}
-    ${assisted ? `<p class="c5-note">${hint}</p>` : button("hint", "Hint")}
-    <div class="c5-line">${[
-      numberWords.map((n, i) => button("answer", n, i + 1, !heard && !assisted)).join(""),
-      choices.map(w => button("answer", w, w)).join(""),
-      primary("answer", "I said it!", "said"),
-      `<input id="c5-input" aria-label="Write the word" placeholder="Write here" autocapitalize="none" autocomplete="off" spellcheck="false">${primary("answer", "Check")}`,
-    ][step]}</div>
-    ${button("answer", assisted ? "Use " + [numberWords[count - 1], word, phrase, word][step] : "Help me", "guide")}
-    ${button("cancel", "Back")}</section>`;
+  const { request, note, reply, choices, answer, spell } = lessonFor(c.order, shops[c.selected][1]);
+  const phrase = [request, note.replace("___", " ... "), reply, spell][step];
+  const hint = [request, `The word starts with “${answer[0]}”.`, "Listen again. Say the whole sentence.", spell.split("").join(" · ")][step];
+  const task = [["Which word do you hear?","听一听，选出听到的词"],["Read and fill the gap.","读句子，填空"],["Reply to your customer.","回答顾客"],["Listen and spell the word.","听音并拼写单词"]][step];
+  const prompt = [["Tap Listen to hear the customer.","点击 Listen 听顾客说话"],[note,"读懂句子，再选择合适的词"],[reply,"听一遍，再跟着说完整句子"],["Write the word in your shop diary.","把单词写进店铺记录"]][step];
+  return `<section class="c5-practice" lang="en"><small>${[["Listen","听"],["Read","读"],["Speak","说"],["Write","写"]][step].join(" · ")} · ${step + 1} / 4</small>
+    <h2>${task[0]} <small>${task[1]}</small></h2>
+    <p class="c5-prompt"><span lang="en">${prompt[0]}</span><br>${prompt[1]}</p>
+    ${button("audio", "▶ Listen · 听一听", phrase)}
+    ${assisted ? `<p class="c5-note">${hint}</p>` : button("hint", "Hint · 提示")}
+    <div class="c5-line c5-options">${step < 2 ?
+      choices.map(word => button("answer", word, word, !step && !heard && !assisted)).join("") :
+      step === 2 ? primary("answer", "I said it · 我说好了", "said") :
+      `<input id="c5-input" lang="en" aria-label="Write the word · 写单词" placeholder="Write here · 写在这里" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">${primary("answer", "Check · 检查")}`}</div>
+    ${button("answer", assisted && step !== 2 ? "Use " + answer + " · 跟着做" : "Help me · 需要帮助", "guide")}
+    ${button("cancel", "Back · 返回")}</section>`;
 }
 
 const listen = phrase => `<button type="button" class="c5-listen" data-action="story-audio" data-phrase="${phrase}" lang="en">▶ ${phrase}</button>`;
@@ -156,13 +149,13 @@ function marketPanel(c, escape) {
     <details ${c.note?.startsWith("雪花商队成立") ? "open" : ""}><summary>A letter · 灯会来信</summary>关羽来信：长沙有位守将黄忠，百姓都很敬重他。瑄宝，你可愿来见见他？<br>Next · 长沙雪影</details>` :
     `<p><b>Open 3 shops. Fill 4 orders.</b><br>开 3 家铺，亲自接 4 单，赢得 4 点民心。</p>
     ${ready(c) ? primary("council", teamReady(c) ? "Go back · 继续商议" : "New orders · 店家来找你了") : ""}`}
-    <div class="c5-grid">${shops.map((_, i) => button("select", pictures[i] + " " + shopNames[i] + "<small>" + (c.stores[i].level ? "Lv. " + c.stores[i].level : "Closed") + "</small>", i, false, c.selected === i ? "chosen" : "")).join("")}</div>
-    <h2>${shopNames[c.selected]} · ${item[0]}</h2>
+    <div class="c5-grid">${shops.map((_, i) => button("select", pictures[i] + " " + shopNames[i][0] + " · " + shopNames[i][1] + "<small>" + (c.stores[i].level ? "Lv. " + c.stores[i].level : "Closed · 未开张") + "</small>", i, false, c.selected === i ? "chosen" : "")).join("")}</div>
+    <h2>${shopNames[c.selected][0]} · ${shopNames[c.selected][1]}</h2>
     ${s.special ? `<p class="c5-note">Special · ${routes.find(r=>r.shop===c.selected).goods} × ${s.special}，接单优先卖，每件多赚 2 钱。</p>` : ""}
-    ${s.level ? `<p>Stock · ${item[s.level + 1]} × ${s.stock}</p>` + primary("order", `Take an order · 这单共 ${value(c)*units(c)+premium(c)} 钱`, "", s.stock + (s.special || 0) < units(c)) : ""}
+    ${s.level ? `<p>Stock · 店铺备货 × ${s.stock}　招牌商品 · ${item[s.level + 1]}</p>` + primary("order", `Take an order · ${units(c)} 份共 ${value(c)*units(c)+premium(c)} 钱`, "", s.stock + (s.special || 0) < units(c)) : ""}
     ${s.level && s.stock < 6 ? button("stock", stock + " · 2 coins", "", c.coins < 2) : ""}
     ${s.level < 3 ? `<div class="c5-project">
-      ${primary("build", (s.level ? "Upgrade · 升级 " + item[s.level + 2] : "Open") + " · " + upgradeCost(s) + " coins", "", shortfall > 0)}
+      ${primary("build", (s.level ? "Upgrade · 升级 " + item[s.level + 2] : "Open shop · 开店") + " · " + upgradeCost(s) + " coins · 铜钱", "", shortfall > 0)}
       ${listen(s.level ? "I need more space." : "Let's open a shop!")}
       ${shortfall > 0 ? `<strong>You need ${shortfall} more. · 还差 ${shortfall} 枚铜钱，可以兑换物资。</strong>` : ""}
     </div>` : ""}
@@ -170,17 +163,17 @@ function marketPanel(c, escape) {
     <section class="c5-decor"><h3>Decorate · 装饰门店</h3>
       <small>${s.level ? "点一种装饰摆在门前，每次 3 钱。新装饰会替换原来的。" : "先点一家已经开张的店，或开好这家店再装饰。"}</small>
       <div class="c5-grid">${decorations.map((name, i) => button("decor",
-        `<span aria-hidden="true">${["🌸","🏮","❄️"][i]}</span><small>${["Flowers","Lanterns","Ice lotus"][i]}</small>${name}${s.decor === i + 1 ? " ✓" : ""}`,
+        `<span aria-hidden="true">${["🌸","🏮","❄️"][i]}</span><small>${["Flowers · 花架","Lanterns · 红灯","Ice lotus · 冰莲"][i]}</small>${name}${s.decor === i + 1 ? " ✓" : ""}`,
         i + 1, !s.level || c.coins < 3 || s.decor === i + 1, s.decor === i + 1 ? "chosen" : "")).join("")}</div>
     </section>
     <h2>At the dock · 调度商船</h2>
     ${canDock(c) ? `<p lang="en">Listen. Choose a boat.</p>
     ${button("request", `▶ We need ${request.word}.`)}
-    ${c.dockHint ? `<span>Find the ${request.word} boat. ${shipPictures[ships.indexOf(request)]}</span>` : button("dockHint", "Hint")}
-    <div class="c5-grid">${ships.map(({ resource, word }, i) => button("dock", shipPictures[i] + " <small>" + word + "</small>", resource)).join("")}</div>
+    ${c.dockHint ? `<span>Find the ${request.word} boat · 找到 ${request.label} 船。${shipPictures[ships.indexOf(request)]}</span>` : button("dockHint", "Hint · 提示")}
+    <div class="c5-grid">${ships.map(({ resource, word, label }, i) => button("dock", shipPictures[i] + " <small>" + word + " · " + label + "</small>", resource)).join("")}</div>
     <p>1 coin per boat · 靠岸收 1 钱，选对再赚 1 钱。</p>` :
       "<p>Fill an order first. · 亲自完成一单，再安排下一艘船。</p>"}
-    ${button("fair", held ? "See you tomorrow! · 今日已办集市" : stores.length < 2 ? "Market day · 办集市需两家有货" : `Market day · ${stores.length} 铺各出 1 件，赚 ${fairIncome(stores)} 钱`, "", held || stores.length < 2)}
+    ${button("fair", held ? "See you tomorrow! · 明天再来" : stores.length < 2 ? "Market day · 办集市需两家有货" : `Market day · 集市：${stores.length} 铺各出 1 件，赚 ${fairIncome(stores)} 钱`, "", held || stores.length < 2)}
     <small class="c5-daily">Once a day · 每天一次，北京时间零点恢复</small>
     `;
 }
@@ -215,7 +208,7 @@ export function renderFive(game, { portrait, escapeHtml: escape, practice = fals
     const person = partners[c.meeting];
     panel = `<h2>Join us · 邀请伙伴 ${c.crew.length}/3</h2>
       <p>点一个地方去拜访。听听他们想做什么，再邀请他们。</p>
-      ${partners.map(([place, name],i)=>button("meet",place+" · "+name+(c.crew.includes(i)?" ✓":""),i,c.crew.includes(i))).join("")}
+      ${partners.map(([place, name],i)=>button("meet",["Dock · 码头 · Captain · 老船长","Shop · 商铺 · Merchant · 商人伯伯","Grain office · 粮栈账房 · Bookkeeper · 账房姐姐"][i]+(c.crew.includes(i)?" ✓":""),i,c.crew.includes(i))).join("")}
       ${person ? `<section class="c5-choice"><h3>${person[1]}</h3><p>${person[3]}</p>
         ${listen("Will you join us?")}${primary("invite","Invite · 邀请"+person[1],c.meeting)}</section>` : ""}`;
   }

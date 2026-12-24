@@ -1,5 +1,5 @@
-import * as T from "three";
-import { shops, teamReady, tripTime } from "./chapter-five-core.mjs?v=42";
+﻿import * as T from "three";
+import { shops, teamReady, tripTime } from "./chapter-five-core.mjs";
 
 let renderer;
 export function mountFive(D,c,previous){
@@ -144,7 +144,6 @@ function shop(x,z,a,i){
   for(const side of [-1,1])ornament(side*1.67)
  }
  if(level>=2){box(gold,0,.71,2.26,3.6,.05,.035);box(gold,0,.12,2.26,3.6,.05,.035)}
-
  box(oak,0,.39,1.86,3.58,.78,.74);box(wood,0,.77,1.86,3.73,.09,.83)
  for(let j=-8;j<=8;j++)box(wood,j*.2,.39,2.24,.023,.72,.04)
  const visibleStock=Math.min(6,store.stock+(store.special||0))

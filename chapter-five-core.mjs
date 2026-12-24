@@ -1,4 +1,5 @@
-import { recordPractice } from "./learning-core.mjs?v=42";
+﻿import { recordPractice } from "./learning-core.mjs";
+import { lessonFor, nextLesson, orderCards } from "./chapter-five-orders.mjs";
 
 export const shops = [
   ["包子铺", "bun", "包子", "梅花包", "三鲜包"],
@@ -206,7 +207,7 @@ export function actFive(state, action, id, input = "") {
     shop.stock = Math.min(6, shop.stock + 4);
     c.note = "商船靠岸，货架最多放 6 件。";
   } else if (market && !o && action === "order" && shop.level && shop.stock + (shop.special || 0) >= units(c)) {
-    c.order = { step: 0, assisted: false, heard: false };
+    c.order = { step: 0, assisted: false, heard: false, ...nextLesson(shop, item[1], state.learning?.words) };
     c.note = "客人来了！";
   } else if (market && o && action === "cancel") {
     c.order = null;
@@ -215,10 +216,11 @@ export function actFive(state, action, id, input = "") {
     o.heard = true;
   } else if (market && o && action === "hint") {
     o.assisted = true;
+    c.note = "";
   } else if (market && o && action === "answer") {
     const mode = modes[o.step], guided = id === "guide";
-    if (!guided &&
-      (input.trim().toLowerCase() !== [String(units(c)), item[1], "said", item[1]][o.step] || (!o.heard && !o.assisted && !o.step))) {
+    const lesson = lessonFor(o, item[1]);
+    if (!guided && (input.trim().toLowerCase() !== lesson.answer || (!o.heard && !o.assisted && !o.step))) {
       o.assisted = true;
       c.note = "Try again. You can do it!";
       return next;
@@ -233,13 +235,20 @@ export function actFive(state, action, id, input = "") {
       shop.special = (shop.special || 0) - special;
       shop.stock -= count - special;
       shop.sales++;
+      shop.lessons ||= [];
+      shop.lessons.push(lesson.listen[0]);
+      if (shop.lessons.length === orderCards[item[1]].length) {
+        shop.lastTopics = shop.lessons.slice(-2);
+        shop.lessons = [];
+        shop.lessonRound = (shop.lessonRound || 0) + 1;
+      }
       c.sales++;
       c.trust++;
       c.coins += gain;
       c.order = null;
       c.note = `Thank you! +${gain} coins · Trust +1`;
     }
-    return recordPractice(next, item[1], mode, outcome);
+    return recordPractice(next, lesson.focus, mode, outcome);
   } else if (market && !o && action === "council" && (stage === "done" ? !teamReady(c) : ready(c))) {
     if (stage === "done") c.resumeAfterTeam = "done";
     c.stage = teamReady(c) ? c.resumeTalk || "residents" : "shortage";

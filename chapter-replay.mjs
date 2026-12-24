@@ -1,4 +1,4 @@
-import { STORAGE_KEY, isValidState, newGame, changeHouseholds, restoreCareRewards } from "./game-core.mjs?v=40";
+﻿import { STORAGE_KEY, isValidState, newGame, changeHouseholds, restoreCareRewards } from "./game-core.mjs?v=44";
 
 export const CHAPTER_CHECKPOINTS_KEY = `${STORAGE_KEY}-chapter-checkpoints`;
 export const CHAPTER_PRACTICE_KEY = `${STORAGE_KEY}-chapter-practice`;
